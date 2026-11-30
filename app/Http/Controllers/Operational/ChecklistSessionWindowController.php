@@ -9,6 +9,7 @@ use App\Models\Restaurant;
 use App\Services\Operational\ChecklistSessionResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ChecklistSessionWindowController extends Controller
@@ -27,9 +28,17 @@ class ChecklistSessionWindowController extends Controller
 
         $restaurant = $restaurantId ? Restaurant::find($restaurantId) : null;
 
-        // Baris yang ditampilkan: milik outlet bila ada, selain itu prefill global.
+        abort_if($restaurantId !== null && $restaurant === null, 404, 'Outlet tidak ditemukan.');
+
+        // Baris yang ditampilkan: khusus scope terpilih. Scope global WAJIB
+        // memakai restaurant_id IS NULL, bukan semua baris (termasuk override
+        // outlet), agar form global tidak menampilkan/menimpa jam outlet.
         $windows = ChecklistSessionWindow::query()
-            ->when($restaurantId, fn ($query) => $query->where('restaurant_id', $restaurantId))
+            ->when(
+                $restaurantId,
+                fn ($query) => $query->forRestaurant($restaurantId),
+                fn ($query) => $query->global(),
+            )
             ->get()
             ->keyBy('session_type');
 
@@ -46,15 +55,18 @@ class ChecklistSessionWindowController extends Controller
                     'is_active' => false,
                 ]));
 
-        // Ringkasan window efektif per outlet (hasil resolusi).
+        // Ringkasan window efektif per outlet (hasil resolusi). Nilai di-key
+        // berdasarkan nama sesi agar cocok dengan lookup di view.
         $effectivePerOutlet = $restaurants
             ->mapWithKeys(function (Restaurant $item) {
                 $windowsFor = $this->resolver->windowsFor($item);
 
                 return [$item->id => collect(ChecklistSessionResolver::SESSIONS)
-                    ->map(fn (string $session) => isset($windowsFor[$session])
-                        ? substr($windowsFor[$session]->start_time, 0, 5).' - '.substr($windowsFor[$session]->end_time, 0, 5)
-                        : '-')
+                    ->mapWithKeys(fn (string $session) => [
+                        $session => isset($windowsFor[$session])
+                            ? substr($windowsFor[$session]->start_time, 0, 5).' - '.substr($windowsFor[$session]->end_time, 0, 5)
+                            : '-',
+                    ])
                     ->all()];
             });
 
@@ -86,19 +98,25 @@ class ChecklistSessionWindowController extends Controller
                 ->with('success', 'Override jam sesi outlet dihapus. Outlet kembali memakai jam global.');
         }
 
-        foreach ($request->validated()['windows'] as $window) {
-            ChecklistSessionWindow::updateOrCreate(
-                [
-                    'restaurant_id' => $restaurantId,
-                    'session_type' => $window['session_type'],
-                ],
-                [
-                    'start_time' => $window['start_time'],
-                    'end_time' => $window['end_time'],
-                    'is_active' => $window['is_active'],
-                ]
-            );
-        }
+        $validated = $request->validated();
+
+        // Tiga baris sesi disimpan sekaligus: bungkus transaksi agar tidak
+        // tersimpan sebagian bila salah satu query gagal.
+        DB::transaction(function () use ($validated, $restaurantId) {
+            foreach ($validated['windows'] as $window) {
+                ChecklistSessionWindow::updateOrCreate(
+                    [
+                        'restaurant_id' => $restaurantId,
+                        'session_type' => $window['session_type'],
+                    ],
+                    [
+                        'start_time' => $window['start_time'],
+                        'end_time' => $window['end_time'],
+                        'is_active' => $window['is_active'],
+                    ]
+                );
+            }
+        });
 
         $scopeLabel = $restaurantId
             ? Restaurant::find($restaurantId)?->name

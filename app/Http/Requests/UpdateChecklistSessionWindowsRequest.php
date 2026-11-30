@@ -23,9 +23,8 @@ class UpdateChecklistSessionWindowsRequest extends FormRequest
         return [
             'restaurant_id' => ['nullable', 'integer', 'exists:restaurants,id'],
             'remove_override' => ['nullable', 'boolean'],
-            'windows' => ['required', 'array', 'min:1'],
             'windows' => ['required', 'array', 'size:3'],
-            'windows.*.session_type' => ['required', 'in:breakfast,lunch,dinner'],
+            'windows.*.session_type' => ['required', 'in:breakfast,lunch,dinner', 'distinct'],
             'windows.*.start_time' => ['required', 'date_format:H:i'],
             'windows.*.end_time' => ['required', 'date_format:H:i'],
             'windows.*.is_active' => ['nullable', 'boolean'],
@@ -120,6 +119,7 @@ class UpdateChecklistSessionWindowsRequest extends FormRequest
             'windows.required' => 'Data jam sesi wajib diisi.',
             'windows.size' => 'Data jam sesi tidak lengkap (harus ada 3 sesi).',
             'windows.*.session_type.in' => 'Sesi tidak valid.',
+            'windows.*.session_type.distinct' => 'Setiap sesi hanya boleh muncul satu kali.',
             'windows.*.start_time.date_format' => 'Format jam mulai harus HH:MM.',
             'windows.*.end_time.date_format' => 'Format jam selesai harus HH:MM.',
             'restaurant_id.exists' => 'Outlet tidak ditemukan.',

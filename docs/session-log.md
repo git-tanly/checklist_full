@@ -3,6 +3,43 @@
 > Catatan kronologis otomatis untuk setiap perubahan kode (Build Mode & Plan Mode).
 > Aturan: Entri terbaru diletakkan paling atas. Simpan maksimal 15 entri terakhir agar tetap ringan.
 
+## [2026-11-30 08:51] - Perbaikan Tabel Jam Efektif per Outlet
+
+- **Mode:** Build Mode
+- **Perubahan:** Memperbaiki tabel "Jam Efektif per Outlet" di `/operational/session-windows` yang menampilkan tanda "—" untuk semua sesi semua outlet, padahal window global/override sudah ada dan aktif. Hanya satu baris kode di controller; view tidak perlu diubah.
+- **File Terkait:** `app/Http/Controllers/Operational/ChecklistSessionWindowController.php`, `tests/Feature/ChecklistSessionWindowTest.php`, `docs/session-log.md`
+- **Catatan Teknis:**
+    - **Root cause (terbukti via render nyata + test):** ringkasan efektif dibangun dengan `collect(SESSIONS)->map(...)->all()` sehingga menghasilkan array **berindeks angka** `[0 => '05:00 - 11:00', 1 => ..., 2 => ...]`. View membaca `$effective[$session]` memakai nama sesi (`breakfast/lunch/dinner`), sehingga selalu tidak ketemu dan jatuh ke fallback `'-'` → dirender "—".
+    - **Bukti:** render view langsung lewat tinker menunjukkan data `effectivePerOutlet` berisi jam benar (`["05:00 - 11:00", ...]`) tetapi HTML tetap berisi `<span class="text-slate-300">—</span>`; setelah perbaikan, HTML memuat `05:00 - 11:00` (global) dan `05:00 - 11:59` (override outlet).
+    - **Fix:** ganti `->map(...)` menjadi `->mapWithKeys(fn ($session) => [$session => ...])` agar array di-key berdasarkan nama sesi, sesuai lookup view.
+    - **Test regresi:** `test_effective_table_shows_resolved_windows_per_outlet` — outlet tanpa override menampilkan jam global (`06:00 - 11:00`, `16:00 - 23:00`), outlet dengan override menampilkan jam outlet (`12:00 - 15:00`).
+    - **Verifikasi:** `php artisan test --filter="Checklist|Operational|RestaurantChecklistToken"` → **42 passed (163 assertions)**. `./vendor/bin/pint` PASS (2 file). Tidak ada perubahan view/route/migrasi dan tidak ada data development yang diubah (verifikasi render memakai data read-only).
+    - **Catatan:** tabel efektif masih memanggil `windowsFor()` per outlet (2 query/outlet); tidak diubah pada perbaikan ini.
+
+## [2026-11-30 08:40] - Perbaikan Bug Halaman Session Windows Checklist
+
+- **Mode:** Build Mode
+- **Perubahan:** Menelusuri dan memperbaiki bug pada `/operational/session-windows`. Bug utama: saat scope **Global** dibuka, form menampilkan jam milik override salah satu outlet (bukan jam global), sehingga menyimpan form global dapat menimpa pengaturan semua outlet dengan jam outlet tersebut. Juga diperbaiki: outlet tidak dikenal pada URL, payload sesi duplikat, dan penyimpanan 3 baris tanpa transaksi.
+- **File Terkait:** `app/Http/Controllers/Operational/ChecklistSessionWindowController.php`, `app/Http/Requests/UpdateChecklistSessionWindowsRequest.php`, `tests/Feature/ChecklistSessionWindowTest.php` (baru), `docs/session-log.md`
+- **Catatan Teknis:**
+    - **Root cause (terbukti via test):** query `edit()` memakai `when($restaurantId, fn ($q) => $q->where('restaurant_id', $restaurantId))` tanpa `else`. Untuk scope global, query mengambil **semua** baris (global + override outlet), lalu `keyBy('session_type')` menyisakan baris terakhir per sesi. Test mereproduksi form global berisi `value="12:00"` (override outlet) padahal jam global `11:00`.
+    - **Fix utama:** `when($restaurantId, ..., fn ($q) => $q->global())` sehingga scope global hanya membaca `restaurant_id IS NULL`; fallback prefill global untuk outlet tetap berjalan.
+    - **Fix tambahan:** (1) `abort_if` 404 bila `?restaurant_id=` tidak ditemukan; (2) aturan `'windows'` duplikat dihapus (`min:1` mati tertimpa `size:3`) dan `session_type` diberi `distinct` agar payload tidak bisa mengirim sesi sama 3×; (3) penyimpanan 3 baris dibungkus `DB::transaction`; (4) pesan validasi `distinct` ditambahkan.
+    - **Test baru `ChecklistSessionWindowTest` (14 test):** render halaman, scope global tidak menampilkan/menimpa override outlet, prefill global untuk outlet tanpa override, override outlet tampil benar, simpan global, simpan inactive, override tidak berubah saat global disimpan, buat/hapus override, overlap ditolak, durasi nol ditolak, overlap boleh saat inactive, outlet tidak dikenal 404, sesi duplikat ditolak.
+    - **Verifikasi:** `php artisan test --filter="Checklist|Operational|RestaurantChecklistToken"` → **41 passed (159 assertions)**. `./vendor/bin/pint` PASS untuk 3 file. Tidak ada perubahan view/route/migrasi dan tidak ada data development yang disentuh.
+    - **Catatan (tidak diubah):** ringkasan "Jam Efektif per Outlet" memanggil `windowsFor()` per outlet (2 query/outlet). Dengan 8 outlet masih wajar; bisa dioptimalkan bila jumlah outlet bertambah.
+
+## [2026-11-30 08:24] - Perbaikan Bug Regenerate Token QR Checklist
+
+- **Mode:** Build Mode
+- **Perubahan:** Memperbaiki tombol "Buat Token Baru" di halaman `/restaurants/{id}/barcode` yang tidak pernah mengubah token. Penyebab: `checklist_token` tidak terdaftar di `$fillable` model `Restaurant`, sehingga `$restaurant->update([...])` membuang atribut itu secara diam-diam — request tetap redirect dengan pesan sukses, tetapi token dan QR tidak berubah. Diperbaiki dengan `forceFill([...])->save()`.
+- **File Terkait:** `app/Http/Controllers/RestaurantController.php`, `tests/Feature/RestaurantChecklistTokenTest.php` (baru), `docs/session-log.md`
+- **Catatan Teknis:**
+    - **Reproduksi:** test dijalankan sebelum perbaikan dan gagal pada `assertNotSame($oldToken, $newToken)` — membuktikan token tidak berubah walau respons sukses.
+    - **Kenapa bukan `$fillable`:** `RestaurantController::store()` dan `update()` memakai `$request->all()`, jadi menambahkan `checklist_token` ke `$fillable` akan membuka celah mass-assignment token lewat form restoran. `forceFill()` hanya dipakai di aksi khusus regenerate.
+    - **Test baru:** `RestaurantChecklistTokenTest` (memakai `OperationalChecklistTestCase` + SQLite in-memory) memverifikasi token berubah, panjang 32 karakter, redirect + flash sukses, dan halaman barcode menampilkan token/URL baru serta tidak lagi memuat token lama.
+    - **Verifikasi:** `php artisan test --filter="Checklist|Operational|RestaurantChecklistToken"` → **27 passed (111 assertions)**. `./vendor/bin/pint` PASS (2 file). Tidak ada perubahan view/route/migrasi dan tidak ada data development yang disentuh.
+
 ## [2026-11-25 15:43] - Penyesuaian Tampilan Halaman Operational Checklist
 
 - **Mode:** Build Mode

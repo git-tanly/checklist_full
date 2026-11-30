@@ -95,10 +95,14 @@ class RestaurantController extends Controller
 
     /**
      * Buat token QR baru (QR lama otomatis tidak berlaku).
+     *
+     * `checklist_token` sengaja tidak masuk `$fillable` (Restaurant memakai
+     * `$request->all()` pada store/update), jadi perubahan token di sini
+     * memakai forceFill agar tidak bisa di-mass-assign dari request form.
      */
     public function regenerateToken(Restaurant $restaurant): RedirectResponse
     {
-        $restaurant->update(['checklist_token' => Str::random(32)]);
+        $restaurant->forceFill(['checklist_token' => Str::random(32)])->save();
 
         return redirect()
             ->route('restaurants.barcode', $restaurant->id)
