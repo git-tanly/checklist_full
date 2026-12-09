@@ -3,9 +3,12 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DailyReportController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Operational\ChecklistBuffetItemController;
+use App\Http\Controllers\Operational\ChecklistBuffetWindowController;
 use App\Http\Controllers\Operational\ChecklistQuestionController;
 use App\Http\Controllers\Operational\ChecklistSectionController;
 use App\Http\Controllers\Operational\ChecklistSessionWindowController;
+use App\Http\Controllers\Operational\OperationalBuffetChecklistController;
 use App\Http\Controllers\Operational\OperationalChecklistController;
 use App\Http\Controllers\Operational\OperationalChecklistReviewController;
 use App\Http\Controllers\ProfileController;
@@ -16,22 +19,6 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Route::get('/', function () {
-//     if (!Auth::check()) {
-//         return redirect()->route('login');
-//     }
-
-//     $user = Auth::user();
-
-//     if ($user->hasAnyRole([
-//         'Super Admin', 'Restaurant Manager', 'Assistant Restaurant Manager',
-//         'F&B Supervisor', 'Waiter', 'Cashier', 'Bartender', 'Daily Worker', 'Trainee'
-//     ])) {
-//         return redirect()->route('dashboard');
-//     }
-
-//     abort(403, 'Unauthorized. You do not have access to this App.');
-// });
 Route::get('/', function () {
     return redirect()->route('login');
 });
@@ -51,6 +38,13 @@ Route::middleware('throttle:60,1')->group(function () {
         ->name('operational.section');
     Route::post('/o/{restaurant:checklist_token}/s/{section}', [OperationalChecklistController::class, 'submit'])
         ->name('operational.submit');
+
+    Route::get('/o/{restaurant:checklist_token}/b/{section}', [OperationalBuffetChecklistController::class, 'create'])
+        ->name('operational.buffet');
+    Route::post('/o/{restaurant:checklist_token}/b/{section}', [OperationalBuffetChecklistController::class, 'store'])
+        ->name('operational.buffet.submit');
+    Route::get('/o/{restaurant:checklist_token}/b/{section}/submitted', [OperationalBuffetChecklistController::class, 'submitted'])
+        ->name('operational.buffet.submitted');
 });
 
 Route::middleware(['auth', 'can:access-checklist-app'])->group(function () {
@@ -87,6 +81,17 @@ Route::middleware(['auth', 'can:access-checklist-app'])->group(function () {
         Route::get('/operational/questions/{question}/edit', [ChecklistQuestionController::class, 'edit'])->name('operational.questions.edit');
         Route::put('/operational/questions/{question}', [ChecklistQuestionController::class, 'update'])->name('operational.questions.update');
         Route::delete('/operational/questions/{question}', [ChecklistQuestionController::class, 'destroy'])->name('operational.questions.destroy');
+
+        // Master data item buffet per area.
+        Route::get('/operational/buffet-sections/{section}/items', [ChecklistBuffetItemController::class, 'index'])->name('operational.buffet-items.index');
+        Route::post('/operational/buffet-sections/{section}/items', [ChecklistBuffetItemController::class, 'store'])->name('operational.buffet-items.store');
+        Route::get('/operational/buffet-items/{question}/edit', [ChecklistBuffetItemController::class, 'edit'])->name('operational.buffet-items.edit');
+        Route::put('/operational/buffet-items/{question}', [ChecklistBuffetItemController::class, 'update'])->name('operational.buffet-items.update');
+        Route::delete('/operational/buffet-items/{question}', [ChecklistBuffetItemController::class, 'destroy'])->name('operational.buffet-items.destroy');
+
+        // Master data jam operasional buffet.
+        Route::get('/operational/buffet-windows', [ChecklistBuffetWindowController::class, 'edit'])->name('operational.buffet-windows.edit');
+        Route::put('/operational/buffet-windows', [ChecklistBuffetWindowController::class, 'update'])->name('operational.buffet-windows.update');
 
         // Master data jam sesi checklist (global + override per outlet).
         Route::get('/operational/session-windows', [ChecklistSessionWindowController::class, 'edit'])->name('operational.session-windows.edit');
@@ -125,11 +130,16 @@ Route::middleware(['auth', 'can:access-checklist-app'])->group(function () {
 
         // Verifikasi checklist operasional.
         Route::get('/operational-checklists', [OperationalChecklistReviewController::class, 'index'])->name('operational-checklists.index');
+
+        // Verifikasi buffet (didaftarkan sebelum {submission}).
+        Route::get('/operational-checklists/buffet/{buffetCheck}', [OperationalChecklistReviewController::class, 'buffetShow'])->name('operational-checklists.buffet.show');
+        Route::patch('/operational-checklists/buffet/{buffetCheck}/verify', [OperationalChecklistReviewController::class, 'buffetVerify'])->name('operational-checklists.buffet.verify');
+        Route::patch('/operational-checklists/buffet/{buffetCheck}/reject', [OperationalChecklistReviewController::class, 'buffetReject'])->name('operational-checklists.buffet.reject');
+
         Route::get('/operational-checklists/{submission}', [OperationalChecklistReviewController::class, 'show'])->name('operational-checklists.show');
         Route::patch('/operational-checklists/{submission}/verify', [OperationalChecklistReviewController::class, 'verify'])->name('operational-checklists.verify');
         Route::patch('/operational-checklists/{submission}/reject', [OperationalChecklistReviewController::class, 'reject'])->name('operational-checklists.reject');
     });
-
 });
 
 Route::middleware('auth')->group(function () {

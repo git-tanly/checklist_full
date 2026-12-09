@@ -31,7 +31,7 @@
 
             @if ($session === null)
                 <span class="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                    <i class="ti ti-clock-pause text-[11px]"></i> Tutup
+                    <i class="ti ti-clock text-[11px]"></i> Tutup
                 </span>
             @else
                 <span class="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
@@ -46,7 +46,7 @@
         <div class="overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm">
             <div class="flex items-start gap-3 border-b border-amber-100 bg-amber-50/70 px-4 py-4">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                    <i class="ti ti-clock-pause text-lg"></i>
+                    <i class="ti ti-clock text-lg"></i>
                 </div>
                 <div>
                     <h3 class="mb-0.5 text-sm font-bold text-amber-900">Di luar jam checklist</h3>
@@ -161,7 +161,7 @@
                                 </span>
                             @elseif ($submission?->status === 'pending')
                                 <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
-                                    <i class="ti ti-hourglass text-[11px]"></i> Pending
+                                    <i class="ti ti-clock text-[11px]"></i> Pending
                                 </span>
                             @elseif ($submission?->status === 'rejected')
                                 <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
@@ -181,7 +181,50 @@
         @endif
     @endif
 
-    {{-- 4. JADWAL SESI --}}
+    {{-- 4. AREA BUFFET (tidak terikat sesi) --}}
+    @if ($buffetSections->isNotEmpty())
+        <div class="mt-4 overflow-hidden rounded-2xl border border-amber-200/80 bg-white shadow-sm">
+            <div class="flex items-center gap-2.5 border-b border-amber-100 bg-amber-50/60 px-4 py-3">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                    <i class="ti ti-tools-kitchen-2 text-base"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="mb-0 text-xs font-bold tracking-tight text-slate-800">Area Buffet</h3>
+                    <p class="mb-0 text-[10px] text-slate-400">Dapat diisi selama jam operasional buffet</p>
+                </div>
+                <span class="ml-auto inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                    {{ $buffetSections->count() }} area
+                </span>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+                @foreach ($buffetSections as $buffetSection)
+                    <a href="{{ route('operational.buffet', [$restaurant->checklist_token, $buffetSection->id]) }}"
+                        class="flex items-center justify-between gap-3 px-4 py-3.5 no-underline transition hover:bg-amber-50/40 active:scale-[.99]">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700">
+                                <i class="ti ti-building-bank text-base"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="mb-0.5 truncate text-sm font-bold leading-snug text-slate-800">{{ $buffetSection->name }}</p>
+                                <p class="mb-0 text-[11px] text-slate-500">
+                                    <i class="ti ti-list-check text-slate-400"></i> {{ $buffetSection->active_items_count }} item
+                                    <span class="text-slate-300">&middot;</span>
+                                    {{ $buffetSection->today_checks_count }} pengisian hari ini
+                                </p>
+                            </div>
+                        </div>
+
+                        <span class="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+                            <i class="ti ti-pencil text-[11px]"></i> Isi
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
+    {{-- 5. JADWAL SESI --}}
     <div class="mt-4 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
         <div class="flex items-center gap-2.5 border-b border-slate-100 bg-slate-50/50 px-4 py-3">
             <div class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#172a40]/10 bg-[#172a40]/5 text-[#172a40]">

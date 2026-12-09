@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ChecklistSessionWindow;
 use App\Models\Restaurant;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 class ChecklistSessionWindowTest extends OperationalChecklistTestCase
@@ -228,6 +229,31 @@ class ChecklistSessionWindowTest extends OperationalChecklistTestCase
             ->put(route('operational.session-windows.update'), $payload)
             ->assertSessionHasNoErrors()
             ->assertRedirect();
+    }
+
+    public function test_effective_table_does_not_query_per_outlet(): void
+    {
+        $this->makeRestaurant('XFH', 'Xiang Fu Hai');
+        $this->makeRestaurant('CHA', 'Chamas');
+        $this->makeRestaurant('NJR', 'Nagano');
+
+        $this->makeWindow(null, 'lunch', '11:00:00', '16:00:00');
+        $this->makeWindow($this->restaurant->id, 'lunch', '12:00:00', '15:00:00');
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $this->actingAs($this->superAdmin)
+            ->get(route('operational.session-windows.edit'))
+            ->assertOk();
+
+        $queries = collect(DB::getQueryLog())
+            ->filter(fn (array $query) => str_contains($query['query'], 'checklist_session_windows'))
+            ->count();
+
+        DB::disableQueryLog();
+
+        $this->assertLessThanOrEqual(2, $queries, 'Halaman tidak boleh melakukan query per outlet.');
     }
 
     private function makeWindow(?int $restaurantId, string $session, string $start, string $end): ChecklistSessionWindow

@@ -22,6 +22,7 @@ class ChecklistQuestionController extends Controller
         $section = $this->resolveSection($request);
 
         $questions = $section->questions()
+            ->operationalQuestions()
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
@@ -39,7 +40,10 @@ class ChecklistQuestionController extends Controller
     public function store(StoreChecklistQuestionRequest $request, ChecklistSection $section): RedirectResponse
     {
         ChecklistQuestion::create(array_merge(
-            ['section_id' => $section->id],
+            [
+                'section_id' => $section->id,
+                'is_buffet_item' => false,
+            ],
             $request->validated()
         ));
 
@@ -53,6 +57,7 @@ class ChecklistQuestionController extends Controller
      */
     public function edit(ChecklistQuestion $question): View
     {
+        $this->ensureOperationalQuestion($question);
         $question->load('section.restaurant:id,code,name');
 
         return view('operational.questions.edit', [
@@ -66,6 +71,7 @@ class ChecklistQuestionController extends Controller
      */
     public function update(StoreChecklistQuestionRequest $request, ChecklistQuestion $question): RedirectResponse
     {
+        $this->ensureOperationalQuestion($question);
         $question->update($request->validated());
 
         return redirect()
@@ -78,6 +84,7 @@ class ChecklistQuestionController extends Controller
      */
     public function destroy(ChecklistQuestion $question): RedirectResponse
     {
+        $this->ensureOperationalQuestion($question);
         $sectionId = $question->section_id;
         $question->delete();
 
@@ -102,5 +109,17 @@ class ChecklistQuestionController extends Controller
         abort_unless($section !== null, 404, 'Section tidak ditemukan.');
 
         return $section;
+    }
+
+    /**
+     * Item buffet tidak boleh dikelola dari halaman pertanyaan sesi.
+     */
+    private function ensureOperationalQuestion(ChecklistQuestion $question): void
+    {
+        abort_if(
+            $question->is_buffet_item,
+            404,
+            'Item buffet dikelola melalui halaman Kelola Item Buffet.'
+        );
     }
 }

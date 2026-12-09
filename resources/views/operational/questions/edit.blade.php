@@ -28,6 +28,13 @@
             </div>
 
             <div class="flex items-center gap-2">
+                @if ($section->is_buffet)
+                    <a href="{{ route('operational.buffet-items.index', $section->id) }}"
+                        class="btn btn-light rounded-xl border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50 transition inline-flex items-center gap-1.5 shadow-sm">
+                        <i class="ti ti-list text-base"></i> Kelola Item Buffet
+                    </a>
+                @endif
+
                 <a href="{{ route('operational.questions.create', ['section' => $section->id]) }}"
                     class="btn btn-light rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 transition inline-flex items-center gap-1.5 shadow-sm">
                     <i class="ti ti-arrow-left text-base"></i> Kembali ke Daftar
@@ -60,7 +67,7 @@
         <div class="bg-gradient-to-r from-slate-900 via-[#172a40] to-slate-800 text-white px-6 py-4 flex items-center justify-between">
             <div class="flex items-center gap-2.5">
                 <span class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-[#B89047]">
-                    <i class="ti ti-checklist text-base"></i>
+                    <i class="ti ti-clipboard-list text-base"></i>
                 </span>
                 <div>
                     <h2 class="text-sm font-bold text-white tracking-tight">Detail Pertanyaan</h2>
@@ -117,7 +124,7 @@
                     {{-- Check point --}}
                     <div class="sm:col-span-2 lg:col-span-3">
                         <label for="check_point" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                            <i class="ti ti-checklist text-slate-400"></i> Check Point / Standard <span class="text-rose-500">*</span>
+                            <i class="ti ti-clipboard-list text-slate-400"></i> Check Point / Standard <span class="text-rose-500">*</span>
                         </label>
                         <textarea id="check_point" name="check_point" rows="2" required maxlength="2000"
                             class="w-full px-3.5 py-2.5 bg-slate-50/50 hover:bg-white focus:bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#172a40]/20 focus:border-[#172a40] transition-all">{{ old('check_point', $question->check_point) }}</textarea>
@@ -159,7 +166,7 @@
 
                     <div class="threshold-field">
                         <label for="unit" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                            <i class="ti ti-ruler-measure text-slate-400"></i> Unit
+                            <i class="ti ti-ruler text-slate-400"></i> Unit
                         </label>
                         <input type="text" id="unit" name="unit" value="{{ old('unit', $question->unit) }}" maxlength="16"
                             placeholder="°C / pcs"

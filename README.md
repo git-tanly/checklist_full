@@ -21,6 +21,7 @@ Aplikasi web internal untuk pelaporan operasional harian outlet F&B (Food & Beve
 - [Daftar Route](#daftar-route)
 - [Integrasi SSO Portal](#integrasi-sso-portal)
 - [Operational Checklist](#operational-checklist)
+- [Buffet Checklist](#buffet-checklist)
 - [Perintah Artisan Kustom](#perintah-artisan-kustom)
 - [Dokumentasi Lanjutan](#dokumentasi-lanjutan)
 - [Issue & Catatan Teknis Saat Ini](#issue--catatan-teknis-saat-ini)
@@ -53,6 +54,7 @@ Laporan mengikuti workflow **Draft → Submitted → Approved** dengan pemilahan
 | **SSO Login + JIT Provisioning** | Login OAuth ke Portal, otomatis membuat user lokal pada login pertama dengan role default `Daily Worker` dan outlet default `209 Dining`. |
 | **Single Logout (SLO)** | Webhook `POST /api/sso/slo` ber-HMAC untuk memutus sesi user di seluruh aplikasi satelit. |
 | **Operational Checklist** | Checklist harian staff per outlet **tanpa login** via scan QR, pertanyaan per section + sesi (breakfast/lunch/dinner), evaluasi OK/NOT OK otomatis, verifikasi Restaurant Manager. |
+| **Buffet Checklist** | Checklist area buffet **tanpa login**: 7 item yes/no (bisa dikelola per area), remarks wajib saat No, log suhu food, jam pengisian dipilih staff, boleh berkali-kali per hari, verifikasi manager lewat tab Buffet. |
 
 ## Stack Teknologi
 
@@ -337,6 +339,62 @@ Route publik memakai `throttle:60,1` dan berada di luar middleware `auth`. Maste
 ### Master data
 
 Menu **Master Data → Checklist Sections** untuk mengelola section, lalu tombol **Pertanyaan** pada tiap section untuk mengelola pertanyaan per sesi (check point, key check point, tipe jawaban, std min/max, suhu max, unit).
+
+## Buffet Checklist
+
+Checklist buffet untuk area buffet, juga **tanpa login** lewat QR outlet. Berbeda dari checklist sesi biasa, buffet **tidak terikat sesi**: staff memilih sendiri jam pengisian dan satu area boleh diisi berkali-kali dalam sehari.
+
+### Alur
+
+1. Staff scan QR outlet → halaman `/o/{token}`. Blok **Area Buffet** selalu tampil (tidak bergantung jam sesi).
+2. Pilih area buffet → pilih nama staff + **jam pengisian** → isi item yes/no dan log suhu food.
+3. Submit disimpan dalam satu transaksi: `checklist_buffet_checks` + jawaban + baris suhu.
+4. Restaurant Manager membuka `/operational-checklists` tab **Buffet** → detail → **Verifikasi** atau **Tolak**.
+
+### Item checklist
+
+- Default 7 item yes/no: Buffet level, Presentation, Temperature, Labels, Utensils, Counters, Pass-around item served.
+- Item dikelola **per area** oleh Super Admin (tambah/edit/hapus/urutkan). 7 item standar hanya di-seed sekali saat area pertama ditandai buffet (`buffet_template_seeded_at`).
+- Hapus item tidak menghapus riwayat; jawaban lama menyimpan snapshot check point (`question_id` menjadi null).
+- Item 8 = **log suhu** (nama food + suhu), tidak dinilai OK/NOT OK.
+
+### Aturan pengisian
+
+- Jam operasional buffet diatur global atau override per outlet (`/operational/buffet-windows`), pola sama dengan session windows.
+- Window `[start, end)`; `end < start` berarti lintas tengah malam; tanggal bisnis = tanggal mulai window.
+- Di luar window, halaman menampilkan "di luar jam operasional buffet" dan submit ditolak di server.
+- Satu area boleh diisi berkali-kali per hari (tidak ada unique constraint).
+- Remarks **wajib** bila jawaban No (min 3 karakter).
+- Minimal 1 baris suhu; `food_name` min 2 karakter; suhu −50 s.d. 150 °C.
+- Jika area tidak punya item aktif, halaman publik menampilkan empty state dan submit ditolak.
+
+### Route
+
+| Method | URI | Keterangan |
+|---|---|---|
+| GET | `/o/{token}/b/{section}` | Form buffet publik |
+| POST | `/o/{token}/b/{section}` | Simpan buffet check |
+| GET | `/o/{token}/b/{section}/submitted` | Ringkasan setelah submit |
+| GET/PUT | `/operational/buffet-windows` | Jam operasional buffet (Super Admin) |
+| GET/POST | `/operational/buffet-sections/{section}/items` | Daftar + tambah item buffet |
+| GET/PUT/DELETE | `/operational/buffet-items/{question}` | Edit/hapus item buffet |
+| GET | `/operational-checklists?tab=buffet` | Verifikasi tab Buffet |
+| GET | `/operational-checklists/buffet/{buffetCheck}` | Detail buffet |
+| PATCH | `/operational-checklists/buffet/{buffetCheck}/verify` | Verifikasi |
+| PATCH | `/operational-checklists/buffet/{buffetCheck}/reject` | Tolak + catatan |
+
+Route publik memakai `web` + `throttle:60,1` tanpa `auth`. Master data buffet hanya **Super Admin**; verifikasi buffet untuk **Super Admin** dan **Restaurant Manager** (dibatasi pivot outlet).
+
+### Master data
+
+- **Checklist Sections** → aktifkan switch **Area Buffet** saat membuat/mengubah section buffet.
+- Tombol **Kelola Item Buffet** pada baris section buffet untuk mengelola item.
+- Menu **Buffet Windows** untuk jam operasional global/override outlet.
+- Area buffet yang sudah punya riwayat tidak bisa dihapus; nonaktifkan area (`is_active = false`) bila tidak dipakai.
+
+### Test
+
+`OperationalBuffetFlowTest` (alur publik), `OperationalBuffetReviewTest` (verifikasi manager), serta test service/resolver/window/item buffet.
 
 ## Perintah Artisan Kustom
 

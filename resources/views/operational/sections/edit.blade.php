@@ -128,6 +128,23 @@
                     </div>
                 </div>
 
+                {{-- Area Buffet --}}
+                <div class="mb-5">
+                    <div class="w-full px-3.5 py-2.5 bg-amber-50/60 border border-amber-200 rounded-xl">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="is_buffet"
+                                name="is_buffet" value="1" {{ old('is_buffet', $section->is_buffet) ? 'checked' : '' }}>
+                            <label class="form-check-label text-xs font-bold text-slate-700" for="is_buffet">
+                                Area Buffet
+                            </label>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1 mb-0">
+                            7 item standar buffet dibuat sekali saat area ini pertama ditandai buffet.
+                            Setelah itu item dikelola manual (tambah/edit/hapus).
+                        </p>
+                    </div>
+                </div>
+
                 {{-- Action Buttons --}}
                 <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
                     <a href="{{ route('operational.sections.index', ['restaurant_id' => $section->restaurant_id]) }}"

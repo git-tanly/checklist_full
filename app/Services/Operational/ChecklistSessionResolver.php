@@ -6,6 +6,7 @@ use App\Models\ChecklistSessionWindow;
 use App\Models\Restaurant;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 class ChecklistSessionResolver
 {
@@ -35,6 +36,47 @@ class ChecklistSessionResolver
             ->get()
             ->keyBy('session_type');
 
+        return $this->resolveWindows($outletWindows, $globalWindows);
+    }
+
+    /**
+     * Window efektif per sesi untuk banyak outlet sekaligus.
+     *
+     * Dipakai halaman pengaturan agar tidak melakukan query per outlet.
+     * Bila `$allWindows` diberikan, tidak ada query tambahan sama sekali.
+     *
+     * @param  iterable<int, Restaurant>  $restaurants
+     * @param  Collection<int, ChecklistSessionWindow>|null  $allWindows
+     * @return array<int, array<string, ChecklistSessionWindow>>
+     */
+    public function windowsForMany(iterable $restaurants, ?Collection $allWindows = null): array
+    {
+        $allWindows ??= ChecklistSessionWindow::query()->get();
+
+        $outletWindows = $allWindows->whereNotNull('restaurant_id')->groupBy('restaurant_id');
+        $globalWindows = $allWindows->whereNull('restaurant_id')->keyBy('session_type');
+
+        $windows = [];
+
+        foreach ($restaurants as $restaurant) {
+            $windows[$restaurant->id] = $this->resolveWindows(
+                $outletWindows->get($restaurant->id, collect())->keyBy('session_type'),
+                $globalWindows
+            );
+        }
+
+        return $windows;
+    }
+
+    /**
+     * Resolusi override outlet terhadap default global.
+     *
+     * @param  Collection<string, ChecklistSessionWindow>  $outletWindows
+     * @param  Collection<string, ChecklistSessionWindow>  $globalWindows
+     * @return array<string, ChecklistSessionWindow>
+     */
+    private function resolveWindows(Collection $outletWindows, Collection $globalWindows): array
+    {
         $windows = [];
 
         foreach (self::SESSIONS as $session) {

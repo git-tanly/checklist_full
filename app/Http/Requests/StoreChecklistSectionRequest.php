@@ -24,6 +24,7 @@ class StoreChecklistSectionRequest extends FormRequest
             'name' => ['required', 'string', 'max:120'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'is_active' => ['nullable', 'boolean'],
+            'is_buffet' => ['nullable', 'boolean'],
         ];
     }
 
@@ -52,6 +53,7 @@ class StoreChecklistSectionRequest extends FormRequest
 
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['is_active'] = (bool) ($data['is_active'] ?? false);
+        $data['is_buffet'] = (bool) ($data['is_buffet'] ?? false);
 
         return $data;
     }

@@ -42,6 +42,7 @@ class OperationalChecklistController extends Controller
                 ->where('is_active', true)
                 ->withCount([
                     'questions' => fn (Builder $query) => $query
+                        ->operationalQuestions()
                         ->where('session_type', $session['session_type'])
                         ->where('is_active', true),
                 ])
@@ -59,12 +60,30 @@ class OperationalChecklistController extends Controller
                 ->keyBy('section_id');
         }
 
+        // Area buffet tidak terikat sesi; selalu ditampilkan selama area aktif.
+        $buffetSections = ChecklistSection::query()
+            ->where('restaurant_id', $restaurant->id)
+            ->where('is_active', true)
+            ->where('is_buffet', true)
+            ->withCount([
+                'questions as active_items_count' => fn (Builder $query) => $query
+                    ->buffetItems()
+                    ->where('is_active', true)
+                    ->where('answer_type', 'yes_no'),
+                'buffetChecks as today_checks_count' => fn (Builder $query) => $query
+                    ->whereDate('date', now()->toDateString()),
+            ])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
         return view('operational.entry', [
             'restaurant' => $restaurant,
             'session' => $session,
             'windows' => $windows,
             'sections' => $sections,
             'submissions' => $submissions,
+            'buffetSections' => $buffetSections,
         ]);
     }
 
@@ -73,7 +92,7 @@ class OperationalChecklistController extends Controller
      */
     public function section(Restaurant $restaurant, ChecklistSection $section): View|RedirectResponse
     {
-        $this->ensureSectionBelongsToRestaurant($section, $restaurant);
+        $this->ensureSectionIsFillable($section, $restaurant);
 
         $session = $this->sessionResolver->activeSession($restaurant);
 
@@ -123,7 +142,7 @@ class OperationalChecklistController extends Controller
         Restaurant $restaurant,
         ChecklistSection $section
     ): RedirectResponse {
-        $this->ensureSectionBelongsToRestaurant($section, $restaurant);
+        $this->ensureSectionIsFillable($section, $restaurant);
 
         // Sesi ditentukan ulang di server, bukan dari input form.
         $session = $this->sessionResolver->activeSession($restaurant);
@@ -262,9 +281,13 @@ class OperationalChecklistController extends Controller
         ]);
     }
 
-    private function ensureSectionBelongsToRestaurant(ChecklistSection $section, Restaurant $restaurant): void
+    /**
+     * Section harus milik outlet dan berstatus aktif agar bisa diisi.
+     */
+    private function ensureSectionIsFillable(ChecklistSection $section, Restaurant $restaurant): void
     {
         abort_unless((int) $section->restaurant_id === (int) $restaurant->id, 404);
+        abort_unless($section->is_active, 404, 'Section checklist tidak aktif.');
     }
 
     /**
@@ -273,6 +296,7 @@ class OperationalChecklistController extends Controller
     private function questionsFor(ChecklistSection $section, string $sessionType)
     {
         return $section->questions()
+            ->operationalQuestions()
             ->where('session_type', $sessionType)
             ->where('is_active', true)
             ->orderBy('sort_order')

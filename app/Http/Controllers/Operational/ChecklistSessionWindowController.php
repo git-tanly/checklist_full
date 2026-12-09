@@ -30,19 +30,15 @@ class ChecklistSessionWindowController extends Controller
 
         abort_if($restaurantId !== null && $restaurant === null, 404, 'Outlet tidak ditemukan.');
 
-        // Baris yang ditampilkan: khusus scope terpilih. Scope global WAJIB
-        // memakai restaurant_id IS NULL, bukan semua baris (termasuk override
-        // outlet), agar form global tidak menampilkan/menimpa jam outlet.
-        $windows = ChecklistSessionWindow::query()
-            ->when(
-                $restaurantId,
-                fn ($query) => $query->forRestaurant($restaurantId),
-                fn ($query) => $query->global(),
-            )
-            ->get()
-            ->keyBy('session_type');
+        // Semua window dimuat sekali agar form dan tabel efektif tidak
+        // melakukan query per outlet. Scope global WAJIB memakai baris
+        // restaurant_id IS NULL, bukan override outlet.
+        $allWindows = ChecklistSessionWindow::query()->get();
+        $globalWindows = $allWindows->whereNull('restaurant_id')->keyBy('session_type');
 
-        $globalWindows = ChecklistSessionWindow::query()->global()->get()->keyBy('session_type');
+        $windows = $restaurantId
+            ? $allWindows->where('restaurant_id', $restaurantId)->keyBy('session_type')
+            : $globalWindows;
 
         $rows = collect(ChecklistSessionResolver::SESSIONS)
             ->map(fn (string $session) => $windows->get($session)
@@ -57,9 +53,11 @@ class ChecklistSessionWindowController extends Controller
 
         // Ringkasan window efektif per outlet (hasil resolusi). Nilai di-key
         // berdasarkan nama sesi agar cocok dengan lookup di view.
+        $effectiveWindows = $this->resolver->windowsForMany($restaurants, $allWindows);
+
         $effectivePerOutlet = $restaurants
-            ->mapWithKeys(function (Restaurant $item) {
-                $windowsFor = $this->resolver->windowsFor($item);
+            ->mapWithKeys(function (Restaurant $item) use ($effectiveWindows) {
+                $windowsFor = $effectiveWindows[$item->id] ?? [];
 
                 return [$item->id => collect(ChecklistSessionResolver::SESSIONS)
                     ->mapWithKeys(fn (string $session) => [

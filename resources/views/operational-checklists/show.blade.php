@@ -108,7 +108,7 @@
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/40">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg bg-[#172a40]/5 border border-[#172a40]/10 flex items-center justify-center text-[#172a40]">
-                    <i class="ti ti-checklist text-base"></i>
+                    <i class="ti ti-clipboard-list text-base"></i>
                 </div>
                 <div>
                     <h2 class="text-sm font-bold text-slate-800 tracking-tight">Hasil Checklist</h2>

@@ -28,6 +28,13 @@
             </div>
 
             <div class="flex items-center gap-2">
+                @if ($section->is_buffet)
+                    <a href="{{ route('operational.buffet-items.index', $section->id) }}"
+                        class="btn btn-light rounded-xl border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50 transition inline-flex items-center gap-1.5 shadow-sm">
+                        <i class="ti ti-list text-base"></i> Kelola Item Buffet
+                    </a>
+                @endif
+
                 <a href="{{ route('operational.sections.index', ['restaurant_id' => $section->restaurant_id]) }}"
                     class="btn btn-light rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 transition inline-flex items-center gap-1.5 shadow-sm">
                     <i class="ti ti-arrow-left text-base"></i> Kembali ke Section
@@ -130,7 +137,7 @@
                     {{-- Check point --}}
                     <div class="sm:col-span-2 lg:col-span-3">
                         <label for="check_point" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                            <i class="ti ti-checklist text-slate-400"></i> Check Point / Standard <span class="text-rose-500">*</span>
+                            <i class="ti ti-clipboard-list text-slate-400"></i> Check Point / Standard <span class="text-rose-500">*</span>
                         </label>
                         <textarea id="check_point" name="check_point" rows="2" required maxlength="2000"
                             placeholder="Contoh: Salad bar ingredients: 8-10 items"
@@ -174,7 +181,7 @@
 
                     <div class="threshold-field">
                         <label for="unit" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                            <i class="ti ti-ruler-measure text-slate-400"></i> Unit
+                            <i class="ti ti-ruler text-slate-400"></i> Unit
                         </label>
                         <input type="text" id="unit" name="unit" value="{{ old('unit') }}" maxlength="16"
                             placeholder="°C / pcs"

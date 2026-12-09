@@ -108,7 +108,7 @@
             <div class="bg-gradient-to-r from-slate-900 via-[#172a40] to-slate-800 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div class="flex items-center gap-2.5">
                     <span class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-[#B89047]">
-                        <i class="ti ti-clock-hour-4 text-base"></i>
+                        <i class="ti ti-clock text-base"></i>
                     </span>
                     <div>
                         <h2 class="text-sm font-bold text-white tracking-tight">
@@ -218,7 +218,7 @@
                         <button type="submit" name="remove_override" value="1"
                             class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition shadow-2xs cursor-pointer"
                             onclick="return confirm('Hapus override dan kembalikan outlet ini ke jam global?');">
-                            <i class="ti ti-restore text-base"></i> Hapus Override
+                            <i class="ti ti-history text-base"></i> Hapus Override
                         </button>
                     @endif
 
@@ -236,7 +236,7 @@
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/40">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg bg-[#172a40]/5 border border-[#172a40]/10 flex items-center justify-center text-[#172a40]">
-                    <i class="ti ti-list-details text-base"></i>
+                    <i class="ti ti-list text-base"></i>
                 </div>
                 <div>
                     <h2 class="text-sm font-bold text-slate-800 tracking-tight">Jam Efektif per Outlet</h2>

@@ -46,4 +46,9 @@ class Restaurant extends Model
     {
         return $this->hasMany(ChecklistSubmission::class);
     }
+
+    public function checklistBuffetChecks()
+    {
+        return $this->hasMany(ChecklistBuffetCheck::class);
+    }
 }

@@ -13,11 +13,15 @@ class ChecklistSection extends Model
         'name',
         'sort_order',
         'is_active',
+        'is_buffet',
+        'buffet_template_seeded_at',
     ];
 
     protected $casts = [
         'sort_order' => 'integer',
         'is_active' => 'boolean',
+        'is_buffet' => 'boolean',
+        'buffet_template_seeded_at' => 'datetime',
     ];
 
     public function restaurant(): BelongsTo
@@ -33,5 +37,10 @@ class ChecklistSection extends Model
     public function submissions(): HasMany
     {
         return $this->hasMany(ChecklistSubmission::class, 'section_id');
+    }
+
+    public function buffetChecks(): HasMany
+    {
+        return $this->hasMany(ChecklistBuffetCheck::class, 'section_id');
     }
 }

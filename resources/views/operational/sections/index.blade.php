@@ -68,7 +68,7 @@
     <div class="card border border-slate-200/90 rounded-2xl shadow-sm bg-white">
         <div class="card-body p-4">
             <form action="{{ route('operational.sections.index') }}" method="GET" class="row g-3 align-items-end">
-                <div class="col-12 col-sm-8 col-md-4">
+                <div class="col-12 col-sm-6 col-md-4">
                     <label for="filter_restaurant" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                         <i class="ti ti-building-store me-1 text-slate-400"></i> Outlet
                     </label>
@@ -83,12 +83,24 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-sm-4 col-md-3 d-flex gap-2">
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label for="filter_type" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                        <i class="ti ti-tag me-1 text-slate-400"></i> Tipe
+                    </label>
+                    <select id="filter_type" name="type"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-[#172a40] focus:ring-2 focus:ring-[#172a40]/10 transition">
+                        <option value="">Semua Tipe</option>
+                        <option value="regular" {{ $type === 'regular' ? 'selected' : '' }}>Checklist Sesi</option>
+                        <option value="buffet" {{ $type === 'buffet' ? 'selected' : '' }}>Buffet</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3 d-flex gap-2">
                     <button type="submit"
                         class="inline-flex items-center justify-center gap-1.5 w-full px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#172a40] hover:bg-[#112031] transition shadow-sm">
                         <i class="ti ti-filter"></i> Filter
                     </button>
-                    @if ($restaurantId)
+                    @if ($restaurantId || $type)
                         <a href="{{ route('operational.sections.index') }}"
                             class="inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-50 transition"
                             title="Reset Filter">
@@ -137,7 +149,14 @@
 
                             {{-- Section --}}
                             <td class="py-3.5 px-4">
-                                <div class="font-bold text-slate-800 text-sm">{{ $section->name }}</div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <div class="font-bold text-slate-800 text-sm">{{ $section->name }}</div>
+                                    @if ($section->is_buffet)
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-amber-50 text-amber-800 border border-amber-200">
+                                            <i class="ti ti-building-bank text-[10px]"></i> Buffet
+                                        </span>
+                                    @endif
+                                </div>
                                 <div class="text-[11px] text-slate-400">ID: #{{ $section->id }}</div>
                             </td>
 
@@ -179,9 +198,17 @@
                                 <div class="inline-flex items-center gap-1.5">
                                     <a href="{{ route('operational.questions.create', ['section' => $section->id]) }}"
                                         class="w-8 h-8 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200/60 flex items-center justify-center transition shadow-2xs"
-                                        title="Kelola Pertanyaan">
+                                        title="Kelola Pertanyaan Operational Checklist">
                                         <i class="ti ti-list-check text-sm"></i>
                                     </a>
+
+                                    @if ($section->is_buffet)
+                                        <a href="{{ route('operational.buffet-items.index', $section->id) }}"
+                                            class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/60 flex items-center justify-center transition shadow-2xs"
+                                            title="Kelola Item Buffet">
+                                            <i class="ti ti-list text-sm"></i>
+                                        </a>
+                                    @endif
 
                                     <a href="{{ route('operational.sections.edit', $section->id) }}"
                                         class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200/60 flex items-center justify-center transition shadow-2xs"

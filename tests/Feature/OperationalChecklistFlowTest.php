@@ -183,4 +183,35 @@ class OperationalChecklistFlowTest extends OperationalChecklistTestCase
 
         $this->assertStringContainsString('Fridge temp', $sectionHtml);
     }
+
+    public function test_inactive_section_cannot_be_opened_directly(): void
+    {
+        $this->travelTo(now()->setTime(13, 0));
+        $this->section->update(['is_active' => false]);
+
+        $this->get(route('operational.section', [
+            $this->restaurant->checklist_token,
+            $this->section->id,
+        ]))->assertNotFound();
+    }
+
+    public function test_inactive_section_cannot_be_submitted(): void
+    {
+        $this->travelTo(now()->setTime(13, 0));
+        $this->section->update(['is_active' => false]);
+
+        $this->post(route('operational.submit', [
+            $this->restaurant->checklist_token,
+            $this->section->id,
+        ]), [
+            'employee_id' => $this->employee->id,
+            'answers' => [
+                ['question_id' => $this->yesQuestion->id, 'value' => 'yes'],
+                ['question_id' => $this->tempQuestion->id, 'value' => '4'],
+                ['question_id' => $this->rangeQuestion->id, 'value' => '5'],
+            ],
+        ])->assertNotFound();
+
+        $this->assertSame(0, ChecklistSubmission::count());
+    }
 }

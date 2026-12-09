@@ -377,7 +377,7 @@
 
                         <!-- Master Data & Settings Dropdown (Super Admin Only) -->
                         @hasrole('Super Admin')
-                            <div class="nav-dropdown-trigger {{ request()->routeIs(['users.*', 'restaurants.*', 'employees.*', 'upselling-items.*', 'operational.sections.*', 'operational.questions.*', 'operational.session-windows.*']) ? 'active' : '' }}">
+                            <div class="nav-dropdown-trigger {{ request()->routeIs(['users.*', 'restaurants.*', 'employees.*', 'upselling-items.*', 'operational.sections.*', 'operational.questions.*', 'operational.session-windows.*', 'operational.buffet-windows.*']) ? 'active' : '' }}">
                                 <button onclick="toggleDropdown(this)">
                                     <i class="ti ti-settings me-1.5 text-sm"></i>
                                     <span>Master Data</span>
@@ -404,6 +404,9 @@
                                     </a>
                                     <a href="{{ route('operational.session-windows.edit') }}" class="{{ request()->routeIs('operational.session-windows.*') ? 'active' : '' }}">
                                         <i class="ti ti-clock mr-2.5 text-sm text-slate-500"></i> Session Windows
+                                    </a>
+                                    <a href="{{ route('operational.buffet-windows.edit') }}" class="{{ request()->routeIs('operational.buffet-windows.*') ? 'active' : '' }}">
+                                        <i class="ti ti-clock mr-2.5 text-sm text-slate-500"></i> Buffet Windows
                                     </a>
                                 </div>
                             </div>
@@ -552,6 +555,10 @@
                     <a href="{{ route('operational.session-windows.edit') }}"
                         class="mobile-nav-link {{ request()->routeIs('operational.session-windows.*') ? 'bg-white/15 text-white' : '' }}">
                         <i class="ti ti-clock mr-3 text-lg text-white/50"></i> Session Windows
+                    </a>
+                    <a href="{{ route('operational.buffet-windows.edit') }}"
+                        class="mobile-nav-link {{ request()->routeIs('operational.buffet-windows.*') ? 'bg-white/15 text-white' : '' }}">
+                        <i class="ti ti-clock mr-3 text-lg text-white/50"></i> Buffet Windows
                     </a>
                 @endhasrole
 
