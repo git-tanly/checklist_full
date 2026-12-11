@@ -18,6 +18,28 @@ class DashboardController extends Controller
         $endDate = $request->input('end_date', now()->subDay()->format('Y-m-d'));
         $restaurantFilter = $request->input('restaurant_id');
 
+        // Filter outlet tidak boleh dipakai untuk membaca data outlet di luar pivot user.
+        if ($restaurantFilter !== null && $restaurantFilter !== '') {
+            $restaurantFilter = filter_var($restaurantFilter, FILTER_VALIDATE_INT);
+
+            if ($restaurantFilter === false) {
+                abort(403, 'Unauthorized outlet filter.');
+            }
+
+            if (! $user->hasRole('Super Admin')) {
+                $allowedRestaurantIds = $user->restaurants
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+
+                if (! in_array($restaurantFilter, $allowedRestaurantIds, true)) {
+                    abort(403, 'Unauthorized outlet filter.');
+                }
+            }
+        } else {
+            $restaurantFilter = null;
+        }
+
         $today = now()->format('Y-m-d');
         $queryDraft = DailyReport::where('status', 'draft');
 
@@ -33,7 +55,7 @@ class DashboardController extends Controller
         $waitingApproval = $waitingApprovalQuery->count();
 
         // Widget 2: Drafts (Status Draft)
-        if (!$user->hasRole('Super Admin')) {
+        if (! $user->hasRole('Super Admin')) {
             $queryDraft->where('user_id', $user->id);
         }
         if ($restaurantFilter) {
@@ -95,7 +117,7 @@ class DashboardController extends Controller
         }
 
         // 2. Ambil Data dari Database (Otomatis terfilter Scope User/Resto)
-        $weeklyReportsQuery = DailyReport::whereBetween('date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+        $weeklyReportsQuery = DailyReport::whereBetween('date', [$startDate.' 00:00:00', $endDate.' 23:59:59']);
         if ($restaurantFilter) {
             $weeklyReportsQuery->where('restaurant_id', $restaurantFilter);
         }
@@ -122,7 +144,7 @@ class DashboardController extends Controller
 
         // 4. Pisahkan Keys (Tanggal) dan Values (Uang) untuk ApexCharts
         // Format tanggal dipercantik jadi "21 Nov"
-        $chartLabels = $chartData->keys()->map(fn($d) => \Carbon\Carbon::parse($d)->format('d M'))->values();
+        $chartLabels = $chartData->keys()->map(fn ($d) => \Carbon\Carbon::parse($d)->format('d M'))->values();
         $chartValues = $chartData->values();
         $chartForecastValues = $chartForecasts->values();
         $chartBudgetValues = $chartBudgets->values();
@@ -137,7 +159,7 @@ class DashboardController extends Controller
 
         // Reset values jadi 0 semua
         foreach ($compData as $key => $collection) {
-            $compData[$key] = $collection->map(fn() => 0);
+            $compData[$key] = $collection->map(fn () => 0);
         }
 
         // 2. Loop Data Laporan (Pakai variabel $weeklyReports yg sudah ada)
@@ -148,7 +170,7 @@ class DashboardController extends Controller
 
                 // A. HITUNG TOTAL COVER KITA SENDIRI (SUM JSON)
                 $myTotalCover = 0;
-                if (!empty($detail->cover_data) && is_array($detail->cover_data)) {
+                if (! empty($detail->cover_data) && is_array($detail->cover_data)) {
                     foreach ($detail->cover_data as $val) {
                         // Jumlahkan hanya jika nilainya angka
                         if (is_numeric($val)) {
@@ -165,9 +187,9 @@ class DashboardController extends Controller
                 // C. MASUKKAN KE ARRAY (Accumulate)
                 if ($compData['us']->has($dateKey)) {
                     $compData['us'][$dateKey] += $myTotalCover;
-                    $compData['shangrila'][$dateKey] += (int)$shangrila;
-                    $compData['jw'][$dateKey] += (int)$jw;
-                    $compData['sheraton'][$dateKey] += (int)$sheraton;
+                    $compData['shangrila'][$dateKey] += (int) $shangrila;
+                    $compData['jw'][$dateKey] += (int) $jw;
+                    $compData['sheraton'][$dateKey] += (int) $sheraton;
                 }
             }
         }
@@ -238,7 +260,7 @@ class DashboardController extends Controller
 
             // A. Hitung Actual Revenue untuk Resto ini di rentang tanggal
             $restoReports = DailyReport::where('restaurant_id', $resto->id)
-                ->whereBetween('date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                ->whereBetween('date', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
                 ->with('details')
                 ->get();
 
@@ -266,7 +288,7 @@ class DashboardController extends Controller
                 'budget' => $budget,
                 'actual' => $actual,
                 'percentage' => $percentage,
-                'budget_percentage' => $budgetPercentage
+                'budget_percentage' => $budgetPercentage,
             ];
         }
 
@@ -280,7 +302,7 @@ class DashboardController extends Controller
 
         if ($restaurantFilter) {
             $mtdQuery->where('restaurant_id', $restaurantFilter);
-        } elseif (!$user->hasRole('Super Admin')) {
+        } elseif (! $user->hasRole('Super Admin')) {
             $mtdQuery->whereIn('restaurant_id', $user->restaurants->pluck('id'));
         }
 
@@ -293,11 +315,11 @@ class DashboardController extends Controller
 
         foreach ($mtdReports as $report) {
             foreach ($report->details as $detail) {
-                $mtdFoodRevenue += (float)$detail->revenue_food;
-                $mtdBeverageRevenue += (float)$detail->revenue_beverage;
+                $mtdFoodRevenue += (float) $detail->revenue_food;
+                $mtdBeverageRevenue += (float) $detail->revenue_beverage;
                 $totalMtdRevenue += $detail->revenue_food + $detail->revenue_beverage + $detail->revenue_others + $detail->revenue_event;
 
-                if (!empty($detail->cover_data) && is_array($detail->cover_data)) {
+                if (! empty($detail->cover_data) && is_array($detail->cover_data)) {
                     foreach ($detail->cover_data as $val) {
                         if (is_numeric($val)) {
                             $mtdCoverReport += $val;
@@ -306,7 +328,6 @@ class DashboardController extends Controller
                 }
             }
         }
-
 
         $mtdAverageFood = $mtdCoverReport > 0 ? $mtdFoodRevenue / $mtdCoverReport : 0;
         $mtdAverageBeverage = $mtdCoverReport > 0 ? $mtdBeverageRevenue / $mtdCoverReport : 0;
@@ -391,11 +412,11 @@ class DashboardController extends Controller
      * bulan kalender (mis. 1-15 Nov, atau 25 Okt - 5 Nov), kita prorata berdasarkan
      * jumlah hari di rentang yang jatuh di bulan tersebut.
      *
-     * @param string     $startDate          Y-m-d
-     * @param string     $endDate            Y-m-d
-     * @param array|null $allowedRestaurants Daftar restaurant_id yang user boleh akses
-     *                                       (null = semua, untuk Super Admin)
-     * @param int|null   $restaurantFilter   Filter restaurant tertentu dari UI
+     * @param  string  $startDate  Y-m-d
+     * @param  string  $endDate  Y-m-d
+     * @param  array|null  $allowedRestaurants  Daftar restaurant_id yang user boleh akses
+     *                                          (null = semua, untuk Super Admin)
+     * @param  int|null  $restaurantFilter  Filter restaurant tertentu dari UI
      */
     private function calculateProratedTarget(
         string $startDate,
@@ -468,19 +489,20 @@ class DashboardController extends Controller
 
         if ($start->isSameYear($end)) {
             if ($start->isSameMonth($end)) {
-                return $start->format('d') . ' - ' . $end->format('d M Y');
+                return $start->format('d').' - '.$end->format('d M Y');
             }
-            return $start->format('d M') . ' - ' . $end->format('d M Y');
+
+            return $start->format('d M').' - '.$end->format('d M Y');
         }
 
-        return $start->format('d M Y') . ' - ' . $end->format('d M Y');
+        return $start->format('d M Y').' - '.$end->format('d M Y');
     }
 
     public function getOutletAnalytics(Request $request, Restaurant $restaurant)
     {
         // 1. Validasi Akses (Security)
         $user = Auth::user();
-        if (!$user->hasRole('Super Admin') && (!$user->hasRole('Restaurant Manager') || !$user->restaurants->contains($restaurant->id))) {
+        if (! $user->hasRole('Super Admin') && (! $user->hasRole('Restaurant Manager') || ! $user->restaurants->contains($restaurant->id))) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
@@ -490,7 +512,7 @@ class DashboardController extends Controller
 
         // 3. Query Data (Semua Report)
         $reports = DailyReport::where('restaurant_id', $restaurant->id)
-            ->whereBetween('date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->whereBetween('date', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
             ->with('details')
             ->get();
 
@@ -504,7 +526,7 @@ class DashboardController extends Controller
             'Beverage Revenue' => array_fill_keys($sessions, 0),
             'Others Revenue' => array_fill_keys($sessions, 0),
         ];
-        
+
         $eventRevenueMatrix = [
             'Event Revenue' => array_fill_keys($sessions, 0),
         ];
@@ -546,20 +568,20 @@ class DashboardController extends Controller
                 $eventRevenueMatrix['Event Revenue'][$sess] += $detail->revenue_event;
 
                 // B. Agregasi Cover (Dinamis)
-                if (!empty($detail->cover_data) && is_array($detail->cover_data)) {
+                if (! empty($detail->cover_data) && is_array($detail->cover_data)) {
                     foreach ($detail->cover_data as $key => $val) {
                         if (is_numeric($val)) {
                             // Bersihkan nama key (misal: "in_house_adult" -> "In House Adult")
                             $cleanKey = ucwords(str_replace('_', ' ', $key));
 
                             if (in_array($key, ['beo_total', 'event_adult', 'event_child'])) {
-                                if (!isset($beoMatrix[$cleanKey])) {
+                                if (! isset($beoMatrix[$cleanKey])) {
                                     $beoMatrix[$cleanKey] = array_fill_keys($sessions, 0);
                                 }
                                 $beoMatrix[$cleanKey][$sess] += $val;
                             } else {
                                 // Init jika belum ada di matriks
-                                if (!isset($coverMatrix[$cleanKey])) {
+                                if (! isset($coverMatrix[$cleanKey])) {
                                     $coverMatrix[$cleanKey] = array_fill_keys($sessions, 0);
                                 }
 
@@ -571,12 +593,12 @@ class DashboardController extends Controller
                 }
 
                 // C. Agregasi Competitor
-                if (!empty($detail->competitor_data) && is_array($detail->competitor_data)) {
+                if (! empty($detail->competitor_data) && is_array($detail->competitor_data)) {
                     foreach ($detail->competitor_data as $key => $val) {
                         if (is_numeric($val)) {
                             $cleanKey = ucwords(str_replace(['_cover', 'cover', '_'], ['', '', ' '], $key)); // Hapus kata "cover" agar pendek
 
-                            if (!isset($competitorMatrix[$cleanKey])) {
+                            if (! isset($competitorMatrix[$cleanKey])) {
                                 $competitorMatrix[$cleanKey] = array_fill_keys($sessions, 0);
                             }
 
@@ -587,23 +609,27 @@ class DashboardController extends Controller
 
                 // D. Agregasi Occasion Items
                 $addData = $detail->additional_data ?? [];
-                if (is_string($addData)) $addData = json_decode($addData, true) ?? [];
+                if (is_string($addData)) {
+                    $addData = json_decode($addData, true) ?? [];
+                }
                 if (is_array($addData)) {
                     $occItems = $addData['occasion_items'] ?? [];
-                    if (is_string($occItems)) $occItems = json_decode($occItems, true) ?? [];
+                    if (is_string($occItems)) {
+                        $occItems = json_decode($occItems, true) ?? [];
+                    }
                     if (is_array($occItems)) {
                         foreach ($occItems as $item) {
                             $type = $item['type'] ?? 'Unknown';
                             $pax = $item['pax'] ?? 0;
                             $rev = $item['revenue'] ?? 0;
                             if ($pax > 0) {
-                                if (!isset($occasionMatrix[$type])) {
+                                if (! isset($occasionMatrix[$type])) {
                                     $occasionMatrix[$type] = array_fill_keys($sessions, 0);
                                 }
                                 $occasionMatrix[$type][$sess] += $pax;
                             }
                             if ($rev > 0) {
-                                if (!isset($occasionRevenueMatrix[$type])) {
+                                if (! isset($occasionRevenueMatrix[$type])) {
                                     $occasionRevenueMatrix[$type] = array_fill_keys($sessions, 0);
                                 }
                                 $occasionRevenueMatrix[$type][$sess] += $rev;
@@ -617,7 +643,7 @@ class DashboardController extends Controller
                         $val = $addData[$field] ?? 0;
                         if ($val > 0) {
                             $label = ucwords(str_replace('_', ' ', $field));
-                            if (!isset($occOthersAgg[$label])) {
+                            if (! isset($occOthersAgg[$label])) {
                                 $occOthersAgg[$label] = array_fill_keys($sessions, 0);
                             }
                             $occOthersAgg[$label][$sess] += $val;
@@ -626,13 +652,15 @@ class DashboardController extends Controller
 
                     // Others Occasion (legacy)
                     $othersOcc = $addData['others_occasion'] ?? [];
-                    if (is_string($othersOcc)) $othersOcc = json_decode($othersOcc, true) ?? [];
+                    if (is_string($othersOcc)) {
+                        $othersOcc = json_decode($othersOcc, true) ?? [];
+                    }
                     if (is_array($othersOcc)) {
                         foreach ($othersOcc as $item) {
                             $name = $item['name'] ?? 'Other Occasion';
                             $pax = $item['pax'] ?? 0;
                             if ($pax > 0) {
-                                if (!isset($occOthersAgg[$name])) {
+                                if (! isset($occOthersAgg[$name])) {
                                     $occOthersAgg[$name] = array_fill_keys($sessions, 0);
                                 }
                                 $occOthersAgg[$name][$sess] += $pax;
@@ -642,20 +670,22 @@ class DashboardController extends Controller
 
                     // E. Agregasi Promo Items (new format)
                     $promoItemsData = $addData['promo_items'] ?? [];
-                    if (is_string($promoItemsData)) $promoItemsData = json_decode($promoItemsData, true) ?? [];
+                    if (is_string($promoItemsData)) {
+                        $promoItemsData = json_decode($promoItemsData, true) ?? [];
+                    }
                     if (is_array($promoItemsData)) {
                         foreach ($promoItemsData as $item) {
                             $type = $item['type'] ?? 'Unknown Promo';
                             $pax = $item['pax'] ?? 0;
                             $rev = $item['revenue'] ?? 0;
                             if ($pax > 0) {
-                                if (!isset($promoMatrix[$type])) {
+                                if (! isset($promoMatrix[$type])) {
                                     $promoMatrix[$type] = array_fill_keys($sessions, 0);
                                 }
                                 $promoMatrix[$type][$sess] += $pax;
                             }
                             if ($rev > 0) {
-                                if (!isset($promoRevenueMatrix[$type])) {
+                                if (! isset($promoRevenueMatrix[$type])) {
                                     $promoRevenueMatrix[$type] = array_fill_keys($sessions, 0);
                                 }
                                 $promoRevenueMatrix[$type][$sess] += $rev;
@@ -665,20 +695,22 @@ class DashboardController extends Controller
 
                     // H. Agregasi Set Menu
                     $setMenuItems = $addData['setmenu_items'] ?? [];
-                    if (is_string($setMenuItems)) $setMenuItems = json_decode($setMenuItems, true) ?? [];
+                    if (is_string($setMenuItems)) {
+                        $setMenuItems = json_decode($setMenuItems, true) ?? [];
+                    }
                     if (is_array($setMenuItems)) {
                         foreach ($setMenuItems as $item) {
                             $type = $item['type'] ?? 'Unknown Set Menu';
                             $pax = $item['pax'] ?? 0;
                             $rev = $item['revenue'] ?? 0;
                             if ($pax > 0) {
-                                if (!isset($setMenuMatrix[$type])) {
+                                if (! isset($setMenuMatrix[$type])) {
                                     $setMenuMatrix[$type] = array_fill_keys($sessions, 0);
                                 }
                                 $setMenuMatrix[$type][$sess] += $pax;
                             }
                             if ($rev > 0) {
-                                if (!isset($setMenuRevenueMatrix[$type])) {
+                                if (! isset($setMenuRevenueMatrix[$type])) {
                                     $setMenuRevenueMatrix[$type] = array_fill_keys($sessions, 0);
                                 }
                                 $setMenuRevenueMatrix[$type][$sess] += $rev;
@@ -699,7 +731,7 @@ class DashboardController extends Controller
                     foreach ($legacySetMenuFields as $field => $label) {
                         $val = $addData[$field] ?? 0;
                         if ($val > 0) {
-                            if (!isset($setMenuMatrix[$label])) {
+                            if (! isset($setMenuMatrix[$label])) {
                                 $setMenuMatrix[$label] = array_fill_keys($sessions, 0);
                             }
                             $setMenuMatrix[$label][$sess] += $val;
@@ -708,17 +740,21 @@ class DashboardController extends Controller
 
                     // I. Agregasi Upselling Food & Beverage
                     $upsellingData = $detail->upselling_data ?? [];
-                    if (is_string($upsellingData)) $upsellingData = json_decode($upsellingData, true) ?? [];
+                    if (is_string($upsellingData)) {
+                        $upsellingData = json_decode($upsellingData, true) ?? [];
+                    }
                     if (is_array($upsellingData)) {
                         // Food
                         $foodData = $upsellingData['food'] ?? [];
-                        if (is_string($foodData)) $foodData = json_decode($foodData, true) ?? [];
+                        if (is_string($foodData)) {
+                            $foodData = json_decode($foodData, true) ?? [];
+                        }
                         if (is_array($foodData)) {
                             foreach ($foodData as $item) {
                                 $name = $item['name'] ?? 'Unknown Food';
                                 $pax = $item['pax'] ?? 0;
                                 if ($pax > 0) {
-                                    if (!isset($upsellingFoodMatrix[$name])) {
+                                    if (! isset($upsellingFoodMatrix[$name])) {
                                         $upsellingFoodMatrix[$name] = array_fill_keys($sessions, 0);
                                     }
                                     $upsellingFoodMatrix[$name][$sess] += $pax;
@@ -728,13 +764,15 @@ class DashboardController extends Controller
 
                         // Beverage
                         $bevData = $upsellingData['beverage'] ?? [];
-                        if (is_string($bevData)) $bevData = json_decode($bevData, true) ?? [];
+                        if (is_string($bevData)) {
+                            $bevData = json_decode($bevData, true) ?? [];
+                        }
                         if (is_array($bevData)) {
                             foreach ($bevData as $item) {
                                 $name = $item['name'] ?? 'Unknown Beverage';
                                 $pax = $item['pax'] ?? 0;
                                 if ($pax > 0) {
-                                    if (!isset($upsellingBeverageMatrix[$name])) {
+                                    if (! isset($upsellingBeverageMatrix[$name])) {
                                         $upsellingBeverageMatrix[$name] = array_fill_keys($sessions, 0);
                                     }
                                     $upsellingBeverageMatrix[$name][$sess] += $pax;
@@ -749,7 +787,7 @@ class DashboardController extends Controller
                         $val = $addData[$field] ?? 0;
                         if ($val > 0) {
                             $label = ucwords(str_replace('_', ' ', $field));
-                            if (!isset($promoMatrix[$label])) {
+                            if (! isset($promoMatrix[$label])) {
                                 $promoMatrix[$label] = array_fill_keys($sessions, 0);
                             }
                             $promoMatrix[$label][$sess] += $val;
@@ -758,13 +796,15 @@ class DashboardController extends Controller
 
                     // Others Promo (legacy)
                     $othersPromo = $addData['others_promo'] ?? [];
-                    if (is_string($othersPromo)) $othersPromo = json_decode($othersPromo, true) ?? [];
+                    if (is_string($othersPromo)) {
+                        $othersPromo = json_decode($othersPromo, true) ?? [];
+                    }
                     if (is_array($othersPromo)) {
                         foreach ($othersPromo as $item) {
                             $name = $item['name'] ?? 'Other Promo';
                             $qty = $item['qty'] ?? 0;
                             if ($qty > 0) {
-                                if (!isset($promoOthersAgg[$name])) {
+                                if (! isset($promoOthersAgg[$name])) {
                                     $promoOthersAgg[$name] = array_fill_keys($sessions, 0);
                                 }
                                 $promoOthersAgg[$name][$sess] += $qty;
@@ -774,13 +814,15 @@ class DashboardController extends Controller
 
                     // F. Agregasi Group
                     $groupData = $addData['group_data'] ?? [];
-                    if (is_string($groupData)) $groupData = json_decode($groupData, true) ?? [];
+                    if (is_string($groupData)) {
+                        $groupData = json_decode($groupData, true) ?? [];
+                    }
                     if (is_array($groupData)) {
                         foreach ($groupData as $item) {
                             $name = $item['name'] ?? 'Group';
                             $qty = $item['qty'] ?? 0;
                             if ($qty > 0) {
-                                if (!isset($groupAgg[$name])) {
+                                if (! isset($groupAgg[$name])) {
                                     $groupAgg[$name] = array_fill_keys($sessions, 0);
                                 }
                                 $groupAgg[$name][$sess] += $qty;
@@ -790,12 +832,14 @@ class DashboardController extends Controller
 
                     // G. Agregasi Nagano Revenue
                     $teppanItems = $addData['revenue_teppan_items'] ?? [];
-                    if (is_string($teppanItems)) $teppanItems = json_decode($teppanItems, true) ?? [];
+                    if (is_string($teppanItems)) {
+                        $teppanItems = json_decode($teppanItems, true) ?? [];
+                    }
                     if (is_array($teppanItems)) {
                         foreach ($teppanItems as $item) {
                             $floor = $item['floor'] ?? '';
                             $rev = floatval(str_replace('.', '', $item['revenue'] ?? '0'));
-                            $key = 'Teppan (' . $floor . ')';
+                            $key = 'Teppan ('.$floor.')';
                             if (isset($naganoRevenueMatrix[$key]) && $rev > 0) {
                                 $naganoRevenueMatrix[$key][$sess] += $rev;
                             }
@@ -816,7 +860,7 @@ class DashboardController extends Controller
         // 6. Masukkan "Us (Our Resto)" ke baris pertama Competitor Matrix
         // Kita merge array agar "Us" ada di paling atas
         $competitorMatrix = array_merge(
-            ['Us (' . $restaurant->name . ')' => $usCoverTotal],
+            ['Us ('.$restaurant->name.')' => $usCoverTotal],
             $competitorMatrix
         );
 
@@ -829,30 +873,38 @@ class DashboardController extends Controller
         }
         foreach ($reports as $report) {
             $dayName = $report->date->format('D');
-            if (!in_array($dayName, $daysOfWeek)) continue;
+            if (! in_array($dayName, $daysOfWeek)) {
+                continue;
+            }
 
             foreach ($report->details as $detail) {
                 $sess = $detail->session_type;
                 $pax = 0;
-                if (!empty($detail->cover_data) && is_array($detail->cover_data)) {
+                if (! empty($detail->cover_data) && is_array($detail->cover_data)) {
                     foreach ($detail->cover_data as $val) {
-                        if (is_numeric($val)) $pax += $val;
+                        if (is_numeric($val)) {
+                            $pax += $val;
+                        }
                     }
                 }
                 $dayTrendMatrix[$sess][$dayName] += $pax;
 
                 // Set Menu Trend
                 $addData = $detail->additional_data ?? [];
-                if (is_string($addData)) $addData = json_decode($addData, true) ?? [];
+                if (is_string($addData)) {
+                    $addData = json_decode($addData, true) ?? [];
+                }
                 if (is_array($addData)) {
                     $setMenuItems = $addData['setmenu_items'] ?? [];
-                    if (is_string($setMenuItems)) $setMenuItems = json_decode($setMenuItems, true) ?? [];
+                    if (is_string($setMenuItems)) {
+                        $setMenuItems = json_decode($setMenuItems, true) ?? [];
+                    }
                     if (is_array($setMenuItems)) {
                         foreach ($setMenuItems as $item) {
                             $type = $item['type'] ?? 'Unknown Set Menu';
                             $spax = $item['pax'] ?? 0;
                             if ($spax > 0) {
-                                if (!isset($setMenuDayTrendMatrix[$type])) {
+                                if (! isset($setMenuDayTrendMatrix[$type])) {
                                     $setMenuDayTrendMatrix[$type] = array_fill_keys($daysOfWeek, 0);
                                 }
                                 $setMenuDayTrendMatrix[$type][$dayName] += $spax;
@@ -872,7 +924,7 @@ class DashboardController extends Controller
                     foreach ($legacySetMenuFields as $field => $label) {
                         $sval = $addData[$field] ?? 0;
                         if ($sval > 0) {
-                            if (!isset($setMenuDayTrendMatrix[$label])) {
+                            if (! isset($setMenuDayTrendMatrix[$label])) {
                                 $setMenuDayTrendMatrix[$label] = array_fill_keys($daysOfWeek, 0);
                             }
                             $setMenuDayTrendMatrix[$label][$dayName] += $sval;
@@ -881,7 +933,6 @@ class DashboardController extends Controller
                 }
             }
         }
-
 
         // 9. Return Partial View
         return view('analytics_modal', compact(
