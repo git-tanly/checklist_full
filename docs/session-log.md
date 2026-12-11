@@ -3,6 +3,23 @@
 > Catatan kronologis otomatis untuk setiap perubahan kode (Build Mode & Plan Mode).
 > Aturan: Entri terbaru diletakkan paling atas. Simpan maksimal 15 entri terakhir agar tetap ringan.
 
+## [2026-12-11 08:10] - Security Remediation Bertahap (Step 1.2, 1.3, 2.1, 2.2, 2.3, 3.1)
+
+- **Mode:** Build Mode
+- **Perubahan:** Menerapkan perbaikan keamanan bertahap dari `docs/plans/security-remediation.md` berdasarkan hasil audit di `security/`. Enam step selesai: sanitasi + escaping Stored XSS Daily Report (1.2), embedding JSON aman `@js` termasuk varian IRD (1.3), OAuth state wajib + `hash_equals` (2.1), pembatasan filter outlet dashboard (2.2), encoding nama user di konfirmasi revoke (2.3), dan pemusatan konfigurasi SSO + fail closed (3.1).
+- **File Terkait:** `app/Http/Controllers/{DailyReportController,AuthController,DashboardController}.php`, `app/Http/Api/SloWebhookController.php`, `config/services.php`, `resources/views/daily-reports/{create,edit}.blade.php`, `resources/views/daily-reports/partials/{form-209,form-bqt,form-chamas,form-ird,form-jm,form-nagano,form-voda,form-xfh}.blade.php`, `resources/views/users/index.blade.php`, `resources/views/layouts/{portal,mantis}.blade.php`, `tests/Feature/{DailyReportStoredXssTest,DashboardOutletScopeTest,UserIndexXssTest}.php`, `tests/Feature/Auth/OAuthCallbackStateTest.php`, `docs/plans/security-remediation.md`, `docs/session-log.md`
+- **Catatan Teknis:**
+    - **Step 1.2 (Daily Report XSS):** `DailyReportController::sanitizeSessionData()` sekarang memvalidasi `session` array, membersihkan `upselling_data`/`vip_remarks`/`staff_on_duty` secara rekursif (termasuk struktur Nagano per floor), memakai `strip_tags()`, batas 255 karakter, cast `pax` ke integer, dan tidak error untuk payload malformed. Renderer `renderUpsellingTable`/`renderVipTable`/`renderStaffTable` di halaman edit/create memakai `escapeHtml(String(...))`.
+    - **Step 1.3 (`@js`):** 106 occurrence `{!! json_encode(...) !!}` di blok `<script>` pada 8 partial Daily Report diganti `@js(...)` (`JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT`). `json_encode` di atribut `value="{{ ... }}"` tidak diubah.
+    - **Step 2.1 (OAuth state):** `AuthController::callback()` mewajibkan state sesi non-kosong, state query berupa string, dan `hash_equals` sebelum token exchange. Test mencakup state hilang, mismatch, array, dan state cocok.
+    - **Step 2.2 (dashboard scope):** `restaurant_id` divalidasi integer; non-Super-Admin hanya boleh memakai outlet di pivot `restaurant_user`, selain itu `403`. Test manager A→B 403, manager A→A 200, Super Admin→B 200.
+    - **Step 2.3 (revoke XSS):** nama user di `onclick` konfirmasi revoke (`users/index.blade.php`) di-encode dengan `@js(...)`; test memastikan handler memuat `\u0027...` dan bukan `&#039;...`.
+    - **Step 3.1 (SSO config):** `config/services.php` mendapat blok `sso` (`client_id`, `client_secret`, `redirect_uri`, `portal_url`, `webhook_secret`). `AuthController` dan `SloWebhookController` memakai `config('services.sso.*')`; konfigurasi wajib kosong → log error + `503`. Link SSO Profile di layout portal/mantis juga memakai config. `env('SSO_*')` hanya tersisa di `config/services.php`.
+    - **Verifikasi per step:** `DailyReportStoredXssTest` **6 passed (31 assertions)**; `OAuthCallbackStateTest` **8 passed (35 assertions)**; `DashboardOutletScopeTest` **3 passed (10 assertions)**; `UserIndexXssTest` **1 passed (3 assertions)**. Sebelum fix, test Daily Report/XSS, OAuth tanpa state, dashboard outlet asing, dan revoke XSS terbukti gagal.
+    - **Verifikasi global:** `php artisan test` → **143 passed, 19 failed** — 19 kegagalan tetap test Breeze lama (`Auth/*`, `ProfileTest`, `ExampleTest`) karena `routes/auth.php` tidak di-require (login via SSO), bukan regresi. `php artisan view:cache` PASS. `php artisan config:cache` + test OAuth PASS, lalu `config:clear`. Pint PASS untuk file terkait. `php -l` PASS.
+    - **Belum dikerjakan:** Step 1.1 (cross-date overwrite), Step 3.2–3.6 (SLO path, rate limit, linking/access/offboarding), dan fase 4–5. Commit belum dibuat; `docs/session-log.md` baru diperbarui atas permintaan.
+    - **DB & data:** tidak ada migration baru, tidak ada perubahan `.env`, dan tidak ada operasi destruktif/data development yang diubah.
+
 ## [2026-12-09 10:34] - Kelola Pertanyaan Operational pada Section Buffet
 
 - **Mode:** Build Mode
