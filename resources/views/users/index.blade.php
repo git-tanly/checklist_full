@@ -177,7 +177,7 @@
                                             <button type="submit"
                                                 class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/60 flex items-center justify-center transition shadow-2xs cursor-pointer"
                                                 title="Revoke User Access"
-                                                onclick="return confirm('Apakah Anda yakin ingin mencabut hak akses user {{ $user->name }} dari aplikasi ini?')">
+                                                onclick="return confirm(@js('Apakah Anda yakin ingin mencabut hak akses user '.$user->name.' dari aplikasi ini?'))">
                                                 <i class="ti ti-trash text-sm"></i>
                                             </button>
                                         </form>
