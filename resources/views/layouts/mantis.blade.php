@@ -442,8 +442,8 @@
                                     <p class="truncate text-[11px] text-slate-500">{{ Auth::user()->email }}</p>
                                 </div>
                                 <div class="p-1">
-                                    @if(env('SSO_PORTAL_URL'))
-                                        <a href="{{ env('SSO_PORTAL_URL') }}/profile" target="_blank">
+                                    @if(config('services.sso.portal_url'))
+                                        <a href="{{ config('services.sso.portal_url') }}/profile" target="_blank">
                                             <i class="ti ti-external-link mr-2.5 text-sm text-slate-400"></i> SSO Profile
                                         </a>
                                     @endif

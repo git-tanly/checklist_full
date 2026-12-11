@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'sso' => [
+        'client_id' => env('SSO_CLIENT_ID'),
+        'client_secret' => env('SSO_CLIENT_SECRET'),
+        'redirect_uri' => env('SSO_REDIRECT_URI'),
+        'portal_url' => env('SSO_PORTAL_URL'),
+        'webhook_secret' => env('SSO_WEBHOOK_SECRET'),
+    ],
+
 ];

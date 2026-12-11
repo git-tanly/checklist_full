@@ -2,45 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\Restaurant;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
     public function redirect(Request $request)
     {
+        $config = $this->requireSsoConfig(['portal_url', 'client_id', 'redirect_uri']);
+
         $state = Str::random(40);
         $request->session()->put('state', $state);
 
         $query = http_build_query([
-            'client_id' => env('SSO_CLIENT_ID'),
-            'redirect_uri' => env('SSO_REDIRECT_URI'),
+            'client_id' => $config['client_id'],
+            'redirect_uri' => $config['redirect_uri'],
             'response_type' => 'code',
             'scope' => '',
             'state' => $state,
         ]);
 
-        return redirect(env('SSO_PORTAL_URL') . '/oauth/authorize?' . $query);
+        return redirect($config['portal_url'].'/oauth/authorize?'.$query);
     }
 
     public function callback(Request $request)
     {
         // 1. Validasi State untuk mencegah CSRF
         $state = $request->session()->pull('state');
-        if (strlen($state) > 0 && $state !== $request->state) {
+        $incomingState = $request->input('state');
+
+        if (! is_string($state) || $state === '' || ! is_string($incomingState) || ! hash_equals($state, $incomingState)) {
             return redirect('/')->withErrors(['error' => 'State mismatch. Silakan coba login kembali.']);
         }
 
+        $config = $this->requireSsoConfig(['portal_url', 'client_id', 'client_secret', 'redirect_uri']);
+
         // 2. Tukar Authorization Code dengan Access Token
-        $response = Http::asForm()->post(env('SSO_PORTAL_URL') . '/api/oauth/token', [
+        $response = Http::asForm()->post($config['portal_url'].'/api/oauth/token', [
             'grant_type' => 'authorization_code',
-            'client_id' => env('SSO_CLIENT_ID'),
-            'client_secret' => env('SSO_CLIENT_SECRET'),
-            'redirect_uri' => env('SSO_REDIRECT_URI'),
+            'client_id' => $config['client_id'],
+            'client_secret' => $config['client_secret'],
+            'redirect_uri' => $config['redirect_uri'],
             'code' => $request->code,
         ]);
 
@@ -53,7 +60,7 @@ class AuthController extends Controller
         // 3. Ambil Data Profil User dari Portal SSO
         $userResponse = Http::withToken($accessToken)
             ->acceptJson()
-            ->get(env('SSO_PORTAL_URL') . '/api/user');
+            ->get($config['portal_url'].'/api/user');
 
         if ($userResponse->failed()) {
             return redirect('/')->withErrors(['error' => 'Gagal mengambil data profil dari Portal SSO.']);
@@ -68,12 +75,12 @@ class AuthController extends Controller
         $user = User::where('email', $ssoData['email'])->first();
         $passwordHash = $ssoData['password'] ?? null;
 
-        if (!$user) {
+        if (! $user) {
             // A. CREATE USER BARU
             $user = User::create([
-                'sso_id'   => $ssoData['id'],
-                'name'     => $ssoData['name'],
-                'email'    => $ssoData['email'],
+                'sso_id' => $ssoData['id'],
+                'name' => $ssoData['name'],
+                'email' => $ssoData['email'],
                 'password' => $passwordHash,
             ]);
 
@@ -86,10 +93,10 @@ class AuthController extends Controller
             }
 
             // C. ASSIGN RESTAURANT DEFAULT: 209 Dining
-            if (!empty($ssoData['outlet_id'])) {
+            if (! empty($ssoData['outlet_id'])) {
                 if (is_array($ssoData['outlet_id'])) {
                     $validRestaurantIds = Restaurant::whereIn('id', $ssoData['outlet_id'])->pluck('id')->toArray();
-                    if (!empty($validRestaurantIds)) {
+                    if (! empty($validRestaurantIds)) {
                         $user->restaurants()->sync($validRestaurantIds);
                     }
                 } else {
@@ -102,8 +109,8 @@ class AuthController extends Controller
         } else {
             // JIKA USER SUDAH ADA: Update data dasar (tanpa menyentuh Role/Restoran)
             $user->update([
-                'sso_id'   => $ssoData['id'],
-                'name'     => $ssoData['name'],
+                'sso_id' => $ssoData['id'],
+                'name' => $ssoData['name'],
                 'password' => $passwordHash,
             ]);
         }
@@ -122,6 +129,52 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect(env('SSO_PORTAL_URL') . '/logout');
+        $portalUrl = $this->ssoConfigValue('portal_url');
+
+        return redirect($portalUrl !== null ? $portalUrl.'/logout' : '/');
+    }
+
+    /**
+     * Ambil nilai konfigurasi SSO yang non-kosong.
+     */
+    private function ssoConfigValue(string $key): ?string
+    {
+        $value = config('services.sso.'.$key);
+
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        return trim($value);
+    }
+
+    /**
+     * Pastikan konfigurasi SSO wajib tersedia sebelum dipakai.
+     *
+     * @param  list<string>  $keys
+     * @return array<string, string>
+     */
+    private function requireSsoConfig(array $keys): array
+    {
+        $config = [];
+        $missing = [];
+
+        foreach ($keys as $key) {
+            $value = $this->ssoConfigValue($key);
+
+            if ($value === null) {
+                $missing[] = $key;
+            } else {
+                $config[$key] = $value;
+            }
+        }
+
+        if ($missing !== []) {
+            Log::error('Konfigurasi SSO tidak lengkap.', ['missing' => $missing]);
+
+            abort(503, 'SSO belum dikonfigurasi. Hubungi administrator.');
+        }
+
+        return $config;
     }
 }
