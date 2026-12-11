@@ -956,58 +956,58 @@
     document.addEventListener('DOMContentLoaded', function() {
 
         // --- BREAKFAST INIT ---
-        let bfFood = {!! json_encode(old('session.breakfast.upselling_data.food', $bf->upselling_data['food'] ?? [])) !!};
+        let bfFood = @js(old('session.breakfast.upselling_data.food', $bf->upselling_data['food'] ?? []));
         if (typeof initUpselling === 'function') initUpselling('breakfast', 'food', bfFood, 'IRD');
 
-        let bfBev = {!! json_encode(old('session.breakfast.upselling_data.beverage', $bf->upselling_data['beverage'] ?? [])) !!};
+        let bfBev = @js(old('session.breakfast.upselling_data.beverage', $bf->upselling_data['beverage'] ?? []));
         if (typeof initUpselling === 'function') initUpselling('breakfast', 'beverage', bfBev, 'IRD');
 
-        let bfVip = {!! json_encode(old('session.breakfast.vip_remarks', $bf->vip_remarks ?? [])) !!};
+        let bfVip = @js(old('session.breakfast.vip_remarks', $bf->vip_remarks ?? []));
         if (typeof initVip === 'function') initVip('breakfast', bfVip, 'IRD');
 
-        let bfStaff = {!! json_encode(old('session.breakfast.staff_on_duty', $bf->staff_on_duty ?? [])) !!};
+        let bfStaff = @js(old('session.breakfast.staff_on_duty', $bf->staff_on_duty ?? []));
         if (typeof initStaff === 'function') initStaff('breakfast', bfStaff, 'IRD');
 
 
         // --- LUNCH INIT ---
-        let lcFood = {!! json_encode(old('session.lunch.upselling_data.food', $lc->upselling_data['food'] ?? [])) !!};
+        let lcFood = @js(old('session.lunch.upselling_data.food', $lc->upselling_data['food'] ?? []));
         if (typeof initUpselling === 'function') initUpselling('lunch', 'food', lcFood, 'IRD');
 
-        let lcBev = {!! json_encode(old('session.lunch.upselling_data.beverage', $lc->upselling_data['beverage'] ?? [])) !!};
+        let lcBev = @js(old('session.lunch.upselling_data.beverage', $lc->upselling_data['beverage'] ?? []));
         if (typeof initUpselling === 'function') initUpselling('lunch', 'beverage', lcBev, 'IRD');
 
-        let lcVip = {!! json_encode(old('session.lunch.vip_remarks', $lc->vip_remarks ?? [])) !!};
+        let lcVip = @js(old('session.lunch.vip_remarks', $lc->vip_remarks ?? []));
         if (typeof initVip === 'function') initVip('lunch', lcVip, 'IRD');
 
-        let lcStaff = {!! json_encode(old('session.lunch.staff_on_duty', $lc->staff_on_duty ?? [])) !!};
+        let lcStaff = @js(old('session.lunch.staff_on_duty', $lc->staff_on_duty ?? []));
         if (typeof initStaff === 'function') initStaff('lunch', lcStaff, 'IRD');
 
 
         // --- DINNER INIT ---
-        let dnFood = {!! json_encode(old('session.dinner.upselling_data.food', $dn->upselling_data['food'] ?? [])) !!};
+        let dnFood = @js(old('session.dinner.upselling_data.food', $dn->upselling_data['food'] ?? []));
         if (typeof initUpselling === 'function') initUpselling('dinner', 'food', dnFood, 'IRD');
 
-        let dnBev = {!! json_encode(old('session.dinner.upselling_data.beverage', $dn->upselling_data['beverage'] ?? [])) !!};
+        let dnBev = @js(old('session.dinner.upselling_data.beverage', $dn->upselling_data['beverage'] ?? []));
         if (typeof initUpselling === 'function') initUpselling('dinner', 'beverage', dnBev, 'IRD');
 
-        let dnVip = {!! json_encode(old('session.dinner.vip_remarks', $dn->vip_remarks ?? [])) !!};
+        let dnVip = @js(old('session.dinner.vip_remarks', $dn->vip_remarks ?? []));
         if (typeof initVip === 'function') initVip('dinner', dnVip, 'IRD');
 
-        let dnStaff = {!! json_encode(old('session.dinner.staff_on_duty', $dn->staff_on_duty ?? [])) !!};
+        let dnStaff = @js(old('session.dinner.staff_on_duty', $dn->staff_on_duty ?? []));
         if (typeof initStaff === 'function') initStaff('dinner', dnStaff, 'IRD');
 
 
         // --- SUPPER INIT ---
-        let spFood = {!! json_encode(old('session.supper.upselling_data.food', $sp->upselling_data['food'] ?? [])) !!};
+        let spFood = @js(old('session.supper.upselling_data.food', $sp->upselling_data['food'] ?? []));
         if (typeof initUpselling === 'function') initUpselling('supper', 'food', spFood, 'IRD');
 
-        let spBev = {!! json_encode(old('session.supper.upselling_data.beverage', $sp->upselling_data['beverage'] ?? [])) !!};
+        let spBev = @js(old('session.supper.upselling_data.beverage', $sp->upselling_data['beverage'] ?? []));
         if (typeof initUpselling === 'function') initUpselling('supper', 'beverage', spBev, 'IRD');
 
-        let spVip = {!! json_encode(old('session.supper.vip_remarks', $sp->vip_remarks ?? [])) !!};
+        let spVip = @js(old('session.supper.vip_remarks', $sp->vip_remarks ?? []));
         if (typeof initVip === 'function') initVip('supper', spVip, 'IRD');
 
-        let spStaff = {!! json_encode(old('session.supper.staff_on_duty', $sp->staff_on_duty ?? [])) !!};
+        let spStaff = @js(old('session.supper.staff_on_duty', $sp->staff_on_duty ?? []));
         if (typeof initStaff === 'function') initStaff('supper', spStaff, 'IRD');
 
     });

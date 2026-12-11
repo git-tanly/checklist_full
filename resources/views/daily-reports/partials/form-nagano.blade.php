@@ -860,35 +860,35 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         // --- LUNCH INIT ---
-        let lcFood = {!! json_encode(old('session.lunch.upselling_data.food', $lc->upselling_data['food'] ?? [])) !!};
+        let lcFood = @js(old('session.lunch.upselling_data.food', $lc->upselling_data['food'] ?? []));
         initUpselling('lunch', 'food', lcFood, 'NJR');
-        let lcBev = {!! json_encode(old('session.lunch.upselling_data.beverage', $lc->upselling_data['beverage'] ?? [])) !!};
+        let lcBev = @js(old('session.lunch.upselling_data.beverage', $lc->upselling_data['beverage'] ?? []));
         initUpselling('lunch', 'beverage', lcBev, 'NJR');
-        let lcStaff = {!! json_encode(old('session.lunch.staff_on_duty', $lc->staff_on_duty ?? [])) !!};
+        let lcStaff = @js(old('session.lunch.staff_on_duty', $lc->staff_on_duty ?? []));
         initStaff('lunch', lcStaff, 'NJR');
-        let lcOccasion = {!! json_encode(old('session.lunch.additional_data.occasion_items', $lc->additional_data['occasion_items'] ?? [])) !!};
+        let lcOccasion = @js(old('session.lunch.additional_data.occasion_items', $lc->additional_data['occasion_items'] ?? []));
         initOccasion('lunch', lcOccasion, 'NJR');
-        let lcPromo = {!! json_encode(old('session.lunch.additional_data.promo_items', $lc->additional_data['promo_items'] ?? [])) !!};
+        let lcPromo = @js(old('session.lunch.additional_data.promo_items', $lc->additional_data['promo_items'] ?? []));
         initPromoItems('lunch', lcPromo, 'NJR');
-        let lcTeppan = {!! json_encode(old('session.lunch.additional_data.revenue_teppan_items', $lc->additional_data['revenue_teppan_items'] ?? [])) !!};
+        let lcTeppan = @js(old('session.lunch.additional_data.revenue_teppan_items', $lc->additional_data['revenue_teppan_items'] ?? []));
         initTeppanItems('lunch', lcTeppan, 'NJR');
-        let lcSetMenu = {!! json_encode(old('session.lunch.additional_data.setmenu_items', $lc->additional_data['setmenu_items'] ?? [])) !!};
+        let lcSetMenu = @js(old('session.lunch.additional_data.setmenu_items', $lc->additional_data['setmenu_items'] ?? []));
         initSetMenuItems('lunch', lcSetMenu, 'NJR');
 
         // --- DINNER INIT ---
-        let dnFood = {!! json_encode(old('session.dinner.upselling_data.food', $dn->upselling_data['food'] ?? [])) !!};
+        let dnFood = @js(old('session.dinner.upselling_data.food', $dn->upselling_data['food'] ?? []));
         initUpselling('dinner', 'food', dnFood, 'NJR');
-        let dnBev = {!! json_encode(old('session.dinner.upselling_data.beverage', $dn->upselling_data['beverage'] ?? [])) !!};
+        let dnBev = @js(old('session.dinner.upselling_data.beverage', $dn->upselling_data['beverage'] ?? []));
         initUpselling('dinner', 'beverage', dnBev, 'NJR');
-        let dnStaff = {!! json_encode(old('session.dinner.staff_on_duty', $dn->staff_on_duty ?? [])) !!};
+        let dnStaff = @js(old('session.dinner.staff_on_duty', $dn->staff_on_duty ?? []));
         initStaff('dinner', dnStaff, 'NJR');
-        let dnOccasion = {!! json_encode(old('session.dinner.additional_data.occasion_items', $dn->additional_data['occasion_items'] ?? [])) !!};
+        let dnOccasion = @js(old('session.dinner.additional_data.occasion_items', $dn->additional_data['occasion_items'] ?? []));
         initOccasion('dinner', dnOccasion, 'NJR');
-        let dnPromo = {!! json_encode(old('session.dinner.additional_data.promo_items', $dn->additional_data['promo_items'] ?? [])) !!};
+        let dnPromo = @js(old('session.dinner.additional_data.promo_items', $dn->additional_data['promo_items'] ?? []));
         initPromoItems('dinner', dnPromo, 'NJR');
-        let dnTeppan = {!! json_encode(old('session.dinner.additional_data.revenue_teppan_items', $dn->additional_data['revenue_teppan_items'] ?? [])) !!};
+        let dnTeppan = @js(old('session.dinner.additional_data.revenue_teppan_items', $dn->additional_data['revenue_teppan_items'] ?? []));
         initTeppanItems('dinner', dnTeppan, 'NJR');
-        let dnSetMenu = {!! json_encode(old('session.dinner.additional_data.setmenu_items', $dn->additional_data['setmenu_items'] ?? [])) !!};
+        let dnSetMenu = @js(old('session.dinner.additional_data.setmenu_items', $dn->additional_data['setmenu_items'] ?? []));
         initSetMenuItems('dinner', dnSetMenu, 'NJR');
     });
 </script>

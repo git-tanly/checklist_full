@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\DailyReportsExport;
 use App\Models\DailyReport;
 use App\Models\DailyReportDetail;
 use App\Models\Restaurant;
 use App\Models\UpsellingItem;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Barryvdh\DomPDF\Facade\Pdf;
-use App\Exports\DailyReportsExport;
 
 class DailyReportController extends Controller
 {
@@ -59,7 +59,7 @@ class DailyReportController extends Controller
         $details = [];
 
         $upsellingQuery = UpsellingItem::query();
-        if (!$user->hasRole('Super Admin')) {
+        if (! $user->hasRole('Super Admin')) {
             $upsellingQuery->whereIn('restaurant_id', $user->restaurants->pluck('id'));
         }
         $upsellingItems = $upsellingQuery->get()->groupBy('restaurant_id');
@@ -72,10 +72,10 @@ class DailyReportController extends Controller
         $user = Auth::user();
 
         // PROTEKSI DATA
-        if (!$user->hasRole('Super Admin')) {
+        if (! $user->hasRole('Super Admin')) {
             $myRestoIds = $user->restaurants->pluck('id')->toArray();
 
-            if (!in_array($request->restaurant_id, $myRestoIds)) {
+            if (! in_array($request->restaurant_id, $myRestoIds)) {
                 return back()->with('error', 'Anda tidak memiliki akses ke restoran ini.');
             }
         }
@@ -148,10 +148,11 @@ class DailyReportController extends Controller
             DB::commit();
 
             return redirect()->route('daily-reports.index')
-                ->with('success', 'Laporan berhasil disimpan sebagai ' . ucfirst($status));
+                ->with('success', 'Laporan berhasil disimpan sebagai '.ucfirst($status));
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Terjadi kesalahan: '.$e->getMessage())->withInput();
         }
     }
 
@@ -159,7 +160,7 @@ class DailyReportController extends Controller
     {
         $canEdit = $dailyReport->status === 'draft' || ($dailyReport->status === 'approved' && Auth::user()->hasRole('Super Admin'));
 
-        if (!$canEdit) {
+        if (! $canEdit) {
             return redirect()->route('daily-reports.index')
                 ->with('error', 'Laporan yang sudah disubmit atau diapprove tidak dapat diedit (kecuali oleh Super Admin).');
         }
@@ -183,7 +184,7 @@ class DailyReportController extends Controller
     {
         $canEdit = $dailyReport->status === 'draft' || ($dailyReport->status === 'approved' && Auth::user()->hasRole('Super Admin'));
 
-        if (!$canEdit) {
+        if (! $canEdit) {
             return back()->with('error', 'Hanya laporan Draft yang bisa diupdate (kecuali oleh Super Admin).');
         }
 
@@ -252,16 +253,18 @@ class DailyReportController extends Controller
             DB::commit();
 
             return redirect()->route('daily-reports.index')
-                ->with('success', 'Laporan berhasil diperbarui status menjadi: ' . ucfirst($status));
+                ->with('success', 'Laporan berhasil diperbarui status menjadi: '.ucfirst($status));
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Update gagal: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Update gagal: '.$e->getMessage())->withInput();
         }
     }
 
     public function show(DailyReport $dailyReport)
     {
         $dailyReport->load(['details', 'restaurant', 'user']);
+
         return view('daily-reports.show', compact('dailyReport'));
     }
 
@@ -269,17 +272,18 @@ class DailyReportController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->hasRole(['Super Admin', 'Restaurant Manager'])) {
+        if (! $user->hasRole(['Super Admin', 'Restaurant Manager'])) {
             abort(403, 'Unauthorized. Only Managers can delete reports.');
         }
 
         $dailyReport->delete();
+
         return back()->with('success', 'Laporan berhasil dihapus.');
     }
 
     public function approve(DailyReport $dailyReport)
     {
-        if (!$this->isUserApprover(Auth::user())) {
+        if (! $this->isUserApprover(Auth::user())) {
             abort(403, 'Unauthorized action. Only Managers can approve reports.');
         }
 
@@ -298,7 +302,7 @@ class DailyReportController extends Controller
 
     public function reject(DailyReport $dailyReport)
     {
-        if (!$this->isUserApprover(Auth::user())) {
+        if (! $this->isUserApprover(Auth::user())) {
             abort(403, 'Unauthorized action. Only Managers can reject reports.');
         }
 
@@ -325,7 +329,7 @@ class DailyReportController extends Controller
         $pdf = Pdf::loadView('daily-reports.pdf', compact('dailyReport'));
         $pdf->setPaper('a4', 'portrait');
 
-        $filename = 'Report_' . str_replace(' ', '', $dailyReport->restaurant->code) . '_' . $dailyReport->date->format('Y-m-d') . '.pdf';
+        $filename = 'Report_'.str_replace(' ', '', $dailyReport->restaurant->code).'_'.$dailyReport->date->format('Y-m-d').'.pdf';
 
         return $pdf->download($filename);
     }
@@ -353,7 +357,7 @@ class DailyReportController extends Controller
             'session.*.competitor_data' => 'required|array',
         ];
 
-        if (!$isBqt) {
+        if (! $isBqt) {
             $rules['session.*.revenue_food'] = 'required|numeric|min:0';
             $rules['session.*.revenue_beverage'] = 'required|numeric|min:0';
             $rules['session.*.revenue_others'] = 'required|numeric|min:0';
@@ -377,35 +381,169 @@ class DailyReportController extends Controller
 
     private function sanitizeSessionData($inputSessions)
     {
-        if (!$inputSessions) return [];
+        if (! is_array($inputSessions)) {
+            return [];
+        }
 
         $cleanedSessions = [];
         foreach ($inputSessions as $session => $data) {
-            $cleanedData = $data;
-
-            $moneyFields = ['revenue_food', 'revenue_beverage', 'revenue_others', 'revenue_event'];
-            foreach ($moneyFields as $field) {
-                if (isset($cleanedData[$field])) {
-                    $cleanedData[$field] = str_replace('.', '', $cleanedData[$field]);
-                }
+            if (! is_string($session) || ! is_array($data)) {
+                continue;
             }
 
-            $jsonFields = ['staff_on_duty', 'upselling_data', 'vip_remarks'];
-            foreach ($jsonFields as $field) {
-                if (isset($cleanedData[$field]) && is_string($cleanedData[$field])) {
-                    $decoded = json_decode($cleanedData[$field], true);
-                    $cleanedData[$field] = $decoded ?: [];
-                }
-            }
-
-            if (isset($cleanedData['additional_data']['thematic_revenue'])) {
-                $cleanedData['additional_data']['thematic_revenue'] = str_replace('.', '', $cleanedData['additional_data']['thematic_revenue']);
-            }
-
-            $cleanedSessions[$session] = $cleanedData;
+            $cleanedSessions[$session] = $this->sanitizeReportData($data);
         }
 
         return $cleanedSessions;
+    }
+
+    /**
+     * Bersihkan data report secara rekursif. Field JSON disimpan sebagai array
+     * terstruktur, sedangkan teks bebas dibersihkan dari markup dan karakter kontrol.
+     */
+    private function sanitizeReportData(array $data): array
+    {
+        $moneyFields = ['revenue_food', 'revenue_beverage', 'revenue_others', 'revenue_event'];
+        foreach ($moneyFields as $field) {
+            if (isset($data[$field]) && is_scalar($data[$field])) {
+                $data[$field] = str_replace('.', '', (string) $data[$field]);
+            }
+        }
+
+        foreach (['staff_on_duty', 'upselling_data', 'vip_remarks'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $data[$field] = $this->sanitizeReportJsonField($field, $data[$field]);
+            }
+        }
+
+        if (isset($data['additional_data']['thematic_revenue']) && is_scalar($data['additional_data']['thematic_revenue'])) {
+            $data['additional_data']['thematic_revenue'] = str_replace('.', '', (string) $data['additional_data']['thematic_revenue']);
+        }
+
+        foreach ($data as $key => $value) {
+            if (is_array($value) && ! in_array($key, ['staff_on_duty', 'upselling_data', 'vip_remarks'], true)) {
+                $data[$key] = $this->sanitizeReportData($value);
+            }
+        }
+
+        return $data;
+    }
+
+    private function sanitizeReportJsonField(string $field, mixed $value): array
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $value = is_array($decoded) ? $decoded : [];
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return match ($field) {
+            'staff_on_duty' => $this->sanitizeStaffNames($value),
+            'vip_remarks' => $this->sanitizeVipRemarks($value),
+            'upselling_data' => $this->sanitizeUpsellingItems($value),
+            default => [],
+        };
+    }
+
+    private function sanitizeStaffNames(array $values): array
+    {
+        $names = [];
+
+        foreach ($values as $value) {
+            $name = $this->sanitizeText($value);
+            if ($name !== null) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
+    }
+
+    private function sanitizeVipRemarks(array $values): array
+    {
+        $remarks = [];
+
+        foreach ($values as $value) {
+            if (! is_array($value)) {
+                continue;
+            }
+
+            $name = $this->sanitizeText($value['name'] ?? null);
+            $position = $this->sanitizeText($value['position'] ?? null);
+
+            if ($name === null && $position === null) {
+                continue;
+            }
+
+            $remarks[] = [
+                'name' => $name ?? '',
+                'position' => $position ?? '',
+            ];
+        }
+
+        return $remarks;
+    }
+
+    private function sanitizeUpsellingItems(array $values): array
+    {
+        $items = [];
+
+        foreach ($values as $type => $typeItems) {
+            if (! is_string($type) || ! is_array($typeItems)) {
+                continue;
+            }
+
+            $cleanedItems = [];
+
+            foreach ($typeItems as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $name = $this->sanitizeText($item['name'] ?? null);
+                if ($name === null) {
+                    continue;
+                }
+
+                $cleanedItem = [
+                    'name' => $name,
+                    'pax' => isset($item['pax']) && is_numeric($item['pax'])
+                        ? max(0, (int) $item['pax'])
+                        : 0,
+                ];
+
+                $id = $this->sanitizeText($item['id'] ?? null);
+                if ($id !== null) {
+                    $cleanedItem['id'] = $id;
+                }
+
+                $cleanedItems[] = $cleanedItem;
+            }
+
+            $items[$type] = $cleanedItems;
+        }
+
+        return $items;
+    }
+
+    private function sanitizeText(mixed $value): ?string
+    {
+        if (! is_scalar($value)) {
+            return null;
+        }
+
+        $text = strip_tags((string) $value);
+        $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $text) ?? '';
+        $text = trim($text);
+
+        if ($text === '') {
+            return null;
+        }
+
+        return mb_substr($text, 0, 255);
     }
 
     private function isUserApprover($user)
@@ -426,7 +564,7 @@ class DailyReportController extends Controller
             'restaurant_id' => 'nullable|exists:restaurants,id',
         ];
 
-        if (!$exportAllDates) {
+        if (! $exportAllDates) {
             $rules['start_date'] = 'required|date';
             $rules['end_date'] = 'required|date|after_or_equal:start_date';
         }
@@ -446,7 +584,7 @@ class DailyReportController extends Controller
 
             if ($restaurantId) {
                 // Validate user has access to selected restaurant
-                if (!in_array($restaurantId, $userRestaurantIds)) {
+                if (! in_array($restaurantId, $userRestaurantIds)) {
                     abort(403, 'Unauthorized: You do not have access to this restaurant.');
                 }
                 $restaurantIds = $restaurantId;
@@ -468,7 +606,7 @@ class DailyReportController extends Controller
 
             return response()->download($result['file'], $result['filename'])->deleteFileAfterSend(true);
         } catch (\Exception $e) {
-            return back()->with('error', 'Export failed: ' . $e->getMessage());
+            return back()->with('error', 'Export failed: '.$e->getMessage());
         }
     }
 
@@ -480,7 +618,7 @@ class DailyReportController extends Controller
             'restaurant_id' => 'nullable|exists:restaurants,id',
         ];
 
-        if (!$exportAllDates) {
+        if (! $exportAllDates) {
             $rules['start_date_pdf'] = 'required|date';
             $rules['end_date_pdf'] = 'required|date|after_or_equal:start_date_pdf';
         }
@@ -495,8 +633,8 @@ class DailyReportController extends Controller
             ->orderBy('date', 'desc')
             ->orderBy('restaurant_id', 'asc');
 
-        if (!$exportAllDates && $request->start_date_pdf && $request->end_date_pdf) {
-            $query->whereBetween('date', [$request->start_date_pdf . ' 00:00:00', $request->end_date_pdf . ' 23:59:59']);
+        if (! $exportAllDates && $request->start_date_pdf && $request->end_date_pdf) {
+            $query->whereBetween('date', [$request->start_date_pdf.' 00:00:00', $request->end_date_pdf.' 23:59:59']);
         }
 
         if ($user->hasRole('Super Admin')) {
@@ -506,7 +644,7 @@ class DailyReportController extends Controller
         } else {
             $userRestaurantIds = $user->restaurants->pluck('id')->toArray();
             if ($restaurantId) {
-                if (!in_array($restaurantId, $userRestaurantIds)) {
+                if (! in_array($restaurantId, $userRestaurantIds)) {
                     abort(403, 'Unauthorized: You do not have access to this restaurant.');
                 }
                 $query->where('restaurant_id', $restaurantId);
@@ -525,9 +663,9 @@ class DailyReportController extends Controller
         $pdf->setPaper('a4', 'portrait');
 
         if ($exportAllDates) {
-            $filename = 'Bulk_Report_All_Dates_' . date('Y-m-d_His') . '.pdf';
+            $filename = 'Bulk_Report_All_Dates_'.date('Y-m-d_His').'.pdf';
         } else {
-            $filename = 'Bulk_Report_' . $request->start_date_pdf . '_to_' . $request->end_date_pdf . '.pdf';
+            $filename = 'Bulk_Report_'.$request->start_date_pdf.'_to_'.$request->end_date_pdf.'.pdf';
         }
 
         return $pdf->download($filename);

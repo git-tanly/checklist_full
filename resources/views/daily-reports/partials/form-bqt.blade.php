@@ -666,13 +666,13 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         // Init Staff
-        let bfStaff = {!! json_encode(old('session.breakfast.staff_on_duty', $bf->staff_on_duty ?? [])) !!};
+        let bfStaff = @js(old('session.breakfast.staff_on_duty', $bf->staff_on_duty ?? []));
         if (typeof initStaff === 'function') initStaff('breakfast', bfStaff, 'BQT');
 
-        let lcStaff = {!! json_encode(old('session.lunch.staff_on_duty', $lc->staff_on_duty ?? [])) !!};
+        let lcStaff = @js(old('session.lunch.staff_on_duty', $lc->staff_on_duty ?? []));
         if (typeof initStaff === 'function') initStaff('lunch', lcStaff, 'BQT');
 
-        let dnStaff = {!! json_encode(old('session.dinner.staff_on_duty', $dn->staff_on_duty ?? [])) !!};
+        let dnStaff = @js(old('session.dinner.staff_on_duty', $dn->staff_on_duty ?? []));
         if (typeof initStaff === 'function') initStaff('dinner', dnStaff, 'BQT');
 
         // Trigger Kalkulasi Total saat Load (untuk Edit/Error State)

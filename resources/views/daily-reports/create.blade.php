@@ -326,7 +326,7 @@
                     const li = document.createElement('li');
                     li.className = "list-group-item d-flex justify-content-between align-items-center p-2";
                     li.innerHTML = `
-                    <div><span class="fw-bold">${item.name}</span> <span class="badge bg-primary rounded-pill ms-2">${item.pax} Pax</span></div>
+                    <div><span class="fw-bold">${escapeHtml(String(item.name ?? ''))}</span> <span class="badge bg-primary rounded-pill ms-2">${escapeHtml(String(item.pax ?? ''))} Pax</span></div>
                     <button type="button" class="btn btn-sm btn-link-danger p-0"
                         onclick="removeUpsellingItem('${session}', '${type}', ${index}, '${code}')">
                         <i class="ti ti-x"></i>
@@ -433,8 +433,8 @@
                         "list-group-item d-flex justify-content-between align-items-start p-2 bg-light mb-1 border rounded";
                     li.innerHTML = `
                     <div class="ms-2 me-auto">
-                        <div class="fw-bold">${item.name}</div>
-                        <span class="small text-muted">${item.position}</span>
+                        <div class="fw-bold">${escapeHtml(String(item.name ?? ''))}</div>
+                        <span class="small text-muted">${escapeHtml(String(item.position ?? ''))}</span>
                     </div>
                     <button type="button" class="btn btn-sm btn-link-danger p-0"
                         onclick="removeVipItem('${session}', ${index}, '${code}')">
@@ -531,7 +531,7 @@
                     const badge = document.createElement('span');
                     badge.className = "badge bg-light-primary text-primary me-1 mb-1 fs-6";
                     badge.innerHTML = `
-                    ${name}
+                    ${escapeHtml(String(name ?? ''))}
                     <i class="ti ti-x ms-1" style="cursor:pointer"
                        onclick="removeStaffItem('${session}', ${index}, '${code}')"></i>
                 `;
