@@ -154,7 +154,17 @@
                                     {{ $answer->answer_boolean ? 'Yes' : 'No' }}
                                 </span>
                             </td>
-                            <td class="py-3.5 px-4 text-slate-500">{{ $answer->remarks ?? '-' }}</td>
+                            <td class="py-3.5 px-4 text-slate-500">
+                                {{ $answer->remarks ?? '-' }}
+                                @if ($answer->photo_path)
+                                    <div class="mt-1.5">
+                                        <a href="{{ route('operational-checklists.buffet-answer-photo', $answer->id) }}" target="_blank" rel="noopener">
+                                            <img src="{{ route('operational-checklists.buffet-answer-photo', $answer->id) }}" alt="Foto bukti {{ $answer->check_point }}"
+                                                class="h-14 w-20 rounded-lg border border-slate-200 object-cover shadow-sm">
+                                        </a>
+                                    </div>
+                                @endif
+                            </td>
                             <td class="py-3.5 px-4 text-center">
                                 @if ($answer->result === 'ok')
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -186,7 +196,7 @@
                 </div>
                 <div>
                     <h2 class="text-sm font-bold text-slate-800 tracking-tight">Log Suhu Food</h2>
-                    <p class="text-[11px] text-slate-400 mb-0">Catatan suhu per food (tidak dinilai OK/NOT OK)</p>
+                    <p class="text-[11px] text-slate-400 mb-0">Catatan suhu per food — dinilai terhadap standar minimal 60 °C</p>
                 </div>
             </div>
         </div>
@@ -198,22 +208,50 @@
                         <th class="py-3 px-4 w-12 text-center">No</th>
                         <th class="py-3 px-4">Nama Food</th>
                         <th class="py-3 px-4 text-center">Suhu (°C)</th>
+                        <th class="py-3 px-4 text-center">Standar</th>
+                        <th class="py-3 px-4 text-center">Hasil</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">
                     @forelse ($temperatures as $index => $temperature)
-                        <tr class="hover:bg-slate-50/60 transition-colors">
+                        <tr class="{{ $temperature->result === 'not_ok' ? 'bg-rose-50/50' : '' }} hover:bg-slate-50/60 transition-colors">
                             <td class="py-3.5 px-4 text-center font-semibold text-slate-400">{{ $index + 1 }}</td>
                             <td class="py-3.5 px-4 font-semibold text-slate-800">{{ $temperature->food_name }}</td>
                             <td class="py-3.5 px-4 text-center">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-bold {{ $temperature->result === 'not_ok' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-sky-50 text-sky-700 border border-sky-200' }}">
                                     {{ $temperature->temperature }} °C
                                 </span>
+                            </td>
+                            <td class="py-3.5 px-4 text-center text-slate-500">
+                                @if ($temperature->std_min !== null)
+                                    &ge; {{ rtrim(rtrim((string) $temperature->std_min, '0'), '.') }} °C
+                                @else
+                                    -
+                                @endif
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                @if ($temperature->result === 'not_ok')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <i class="ti ti-x text-[11px]"></i> NOT OK
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <i class="ti ti-check text-[11px]"></i> OK
+                                    </span>
+                                @endif
+                                @if ($temperature->photo_path)
+                                    <div class="mt-1.5">
+                                        <a href="{{ route('operational-checklists.buffet-temperature-photo', $temperature->id) }}" target="_blank" rel="noopener">
+                                            <img src="{{ route('operational-checklists.buffet-temperature-photo', $temperature->id) }}" alt="Foto bukti {{ $temperature->food_name }}"
+                                                class="mx-auto h-12 w-[4.5rem] rounded-lg border border-slate-200 object-cover shadow-sm">
+                                        </a>
+                                    </div>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="3" class="py-10 text-center text-xs text-slate-400">Tidak ada data suhu.</td>
+                            <td colspan="5" class="py-10 text-center text-xs text-slate-400">Tidak ada data suhu.</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -99,7 +99,7 @@
                     <label for="filter_date" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                         <i class="ti ti-calendar me-1 text-slate-400"></i> Tanggal
                     </label>
-                    <input type="date" id="filter_date" name="date" value="{{ $date }}"
+                    <input type="date" id="filter_date" name="date" value="{{ $date ?? '' }}"
                         class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-[#172a40] focus:ring-2 focus:ring-[#172a40]/10 transition">
                 </div>
 
@@ -230,15 +230,18 @@
                                 </td>
 
                                 <td class="py-3.5 px-4 text-center">
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $buffetCheck->temperatures_not_ok_count > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
                                         <i class="ti ti-temperature text-[11px]"></i> {{ $buffetCheck->temperatures_count }}
+                                        @if ($buffetCheck->temperatures_not_ok_count > 0)
+                                            <span class="font-bold">({{ $buffetCheck->temperatures_not_ok_count }} NOT OK)</span>
+                                        @endif
                                     </span>
                                 </td>
 
                                 <td class="py-3.5 px-4 text-center">
-                                    @if ($buffetCheck->not_ok_count > 0)
+                                    @if (($buffetCheck->not_ok_count + $buffetCheck->temperatures_not_ok_count) > 0)
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                            <i class="ti ti-alert-circle text-[11px]"></i> {{ $buffetCheck->not_ok_count }}
+                                            <i class="ti ti-alert-circle text-[11px]"></i> {{ $buffetCheck->not_ok_count + $buffetCheck->temperatures_not_ok_count }}
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">

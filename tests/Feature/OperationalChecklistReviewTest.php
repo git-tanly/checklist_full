@@ -125,7 +125,7 @@ class OperationalChecklistReviewTest extends OperationalChecklistTestCase
         $this->assertSame('pending', $this->submissionB->fresh()->status);
     }
 
-    public function test_reject_then_resubmit_resets_submission_to_pending(): void
+    public function test_rejected_submission_stays_locked_for_staff(): void
     {
         $this->actingAs($this->managerB);
 
@@ -135,25 +135,24 @@ class OperationalChecklistReviewTest extends OperationalChecklistTestCase
 
         $this->assertSame('rejected', $this->submissionB->fresh()->status);
 
-        // Staff memperbaiki submission yang sama (alur publik).
+        // Staff tidak lagi membuka submission yang sama untuk memperbaiki (alur baru:
+        // koreksi dilakukan manager). Form publik tertutup untuk submission apa pun.
         $this->travelTo(now()->setTime(13, 0));
         $questionB = ChecklistQuestion::where('section_id', $this->submissionB->section_id)->first();
         $employeeB = Employee::find($this->submissionB->employee_id);
 
-        $response = $this->post(route('operational.submit', [$this->outletB->checklist_token, $this->submissionB->section_id]), [
+        $response = $this->get(route('operational.section', [$this->outletB->checklist_token, $this->submissionB->section_id]));
+        $response->assertRedirect(route('operational.entry', $this->outletB->checklist_token));
+
+        $response = $this->from('/')->post(route('operational.submit', [$this->outletB->checklist_token, $this->submissionB->section_id]), [
             'employee_id' => $employeeB->id,
             'answers' => [
                 ['question_id' => $questionB->id, 'value' => 'yes'],
             ],
         ]);
 
-        $response->assertRedirect(route('operational.submitted', $this->outletB->checklist_token));
-
-        $fresh = $this->submissionB->fresh();
-        $this->assertSame('pending', $fresh->status);
-        $this->assertNull($fresh->verified_by);
-        $this->assertNull($fresh->verified_at);
-        $this->assertNull($fresh->verification_note);
+        $response->assertRedirect('/');
+        $this->assertSame('rejected', $this->submissionB->fresh()->status);
         $this->assertSame(1, ChecklistSubmission::where('section_id', $this->submissionB->section_id)->count());
     }
 

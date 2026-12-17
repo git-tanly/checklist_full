@@ -360,19 +360,32 @@
 
                         <!-- Operational Checklist (Super Admin / Restaurant Manager) -->
                         @hasanyrole('Super Admin|Restaurant Manager')
-                            <a href="{{ route('operational-checklists.index') }}"
-                                class="portal-nav-link {{ request()->routeIs('operational-checklists.*') ? 'active' : '' }}">
-                                <i class="ti ti-clipboard-check me-1.5 text-sm"></i> Operational Checklist
-                                @php
-                                    $pendingChecklists = \App\Models\ChecklistSubmission::query()
-                                        ->where('status', 'pending')
-                                        ->when(! auth()->user()->hasRole('Super Admin'), fn ($query) => $query->whereIn('restaurant_id', auth()->user()->restaurants->pluck('id')))
-                                        ->count();
-                                @endphp
-                                @if ($pendingChecklists > 0)
-                                    <span class="ms-1 rounded-full bg-[#B89047] px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $pendingChecklists }}</span>
-                                @endif
-                            </a>
+                            <div class="nav-dropdown-trigger {{ request()->routeIs('operational-checklists.*') ? 'active' : '' }}">
+                                <button onclick="toggleDropdown(this)">
+                                    <i class="ti ti-clipboard-check me-1.5 text-sm"></i>
+                                    <span>Operational Checklist</span>
+                                    @php
+                                        $pendingChecklists = \App\Models\ChecklistSubmission::query()
+                                            ->where('status', 'pending')
+                                            ->when(! auth()->user()->hasRole('Super Admin'), fn ($query) => $query->whereIn('restaurant_id', auth()->user()->restaurants->pluck('id')))
+                                            ->count();
+                                    @endphp
+                                    @if ($pendingChecklists > 0)
+                                        <span class="ms-1 rounded-full bg-[#B89047] px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $pendingChecklists }}</span>
+                                    @endif
+                                    <svg viewBox="0 0 16 16" class="dropdown-arrow ml-1.5 h-3 w-3 fill-current text-white/50 transition-transform">
+                                        <path d="m4 6 4 4 4-4"></path>
+                                    </svg>
+                                </button>
+                                <div class="nav-dropdown">
+                                    <a href="{{ route('operational-checklists.index') }}" class="{{ request()->routeIs(['operational-checklists.index', 'operational-checklists.show', 'operational-checklists.verify', 'operational-checklists.reject', 'operational-checklists.buffet.*']) ? 'active' : '' }}">
+                                        <i class="ti ti-clipboard-check mr-2.5 text-sm text-slate-500"></i> Verifikasi Checklist
+                                    </a>
+                                    <a href="{{ route('operational-checklists.not-ok') }}" class="{{ request()->routeIs('operational-checklists.not-ok*') ? 'active' : '' }}">
+                                        <i class="ti ti-clipboard-x mr-2.5 text-sm text-slate-500"></i> Rekap NOT OK
+                                    </a>
+                                </div>
+                            </div>
                         @endhasanyrole
 
                         <!-- Master Data & Settings Dropdown (Super Admin Only) -->
@@ -524,9 +537,14 @@
                         <i class="ti ti-target mr-3 text-lg text-white/50"></i> Budget & Forecast
                     </a>
 
+                    <div class="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-wider text-[#B89047]">Operational Checklist</div>
                     <a href="{{ route('operational-checklists.index') }}"
-                        class="mobile-nav-link {{ request()->routeIs('operational-checklists.*') ? 'bg-white/15 text-white' : '' }}">
-                        <i class="ti ti-clipboard-check mr-3 text-lg text-white/50"></i> Operational Checklist
+                        class="mobile-nav-link {{ request()->routeIs(['operational-checklists.index', 'operational-checklists.show', 'operational-checklists.verify', 'operational-checklists.reject', 'operational-checklists.buffet.*']) ? 'bg-white/15 text-white' : '' }}">
+                        <i class="ti ti-clipboard-check mr-3 text-lg text-white/50"></i> Verifikasi Checklist
+                    </a>
+                    <a href="{{ route('operational-checklists.not-ok') }}"
+                        class="mobile-nav-link {{ request()->routeIs('operational-checklists.not-ok*') ? 'bg-white/15 text-white' : '' }}">
+                        <i class="ti ti-clipboard-x mr-3 text-lg text-white/50"></i> Rekap NOT OK
                     </a>
                 @endhasanyrole
 

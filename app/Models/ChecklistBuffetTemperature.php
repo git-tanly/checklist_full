@@ -11,11 +11,16 @@ class ChecklistBuffetTemperature extends Model
         'buffet_check_id',
         'food_name',
         'temperature',
+        'result',
+        'std_min',
+        'photo_path',
         'sort_order',
     ];
 
     protected $casts = [
         'temperature' => 'decimal:2',
+        'result' => 'string',
+        'std_min' => 'decimal:2',
         'sort_order' => 'integer',
     ];
 

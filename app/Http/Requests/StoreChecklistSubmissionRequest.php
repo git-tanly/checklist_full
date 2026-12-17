@@ -35,8 +35,14 @@ class StoreChecklistSubmissionRequest extends FormRequest
             'answers.*.question_id' => ['required', 'integer', 'distinct'],
             'answers.*.value' => ['nullable'],
             'answers.*.remarks' => ['nullable', 'string', 'max:500'],
+            'answers.*.photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
+
+    /**
+     * Foto wajib pada jawaban yang dievaluasi NOT OK — di-enforce di controller
+     * karena threshold hanya boleh dinilai server. Aturan format di sini.
+     */
 
     /**
      * @return array<string, string>
@@ -51,6 +57,9 @@ class StoreChecklistSubmissionRequest extends FormRequest
             'answers.*.question_id.required' => 'Pertanyaan checklist tidak valid.',
             'answers.*.question_id.distinct' => 'Pertanyaan checklist tidak boleh duplikat.',
             'answers.*.remarks.max' => 'Remarks maksimal 500 karakter.',
+            'answers.*.photo.image' => 'Foto bukti harus berupa gambar.',
+            'answers.*.photo.mimes' => 'Foto bukti harus berformat JPG, PNG, atau WEBP.',
+            'answers.*.photo.max' => 'Foto bukti maksimal 5 MB.',
         ];
     }
 

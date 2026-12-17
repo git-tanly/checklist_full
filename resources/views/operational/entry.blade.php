@@ -128,7 +128,7 @@
                 @foreach ($sections as $section)
                     @php
                         $submission = $submissions->get($section->id);
-                        $isLocked = $submission !== null && $submission->status !== 'rejected';
+                        $isLocked = $submission !== null;
                     @endphp
 
                     <a href="{{ route('operational.section', [$restaurant->checklist_token, $section->id]) }}"
@@ -137,11 +137,9 @@
                             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border
                                 {{ $submission?->status === 'verified'
                                     ? 'border-emerald-200 bg-emerald-50 text-emerald-600'
-                                    : ($submission?->status === 'pending'
+                                    : ($submission !== null
                                         ? 'border-amber-200 bg-amber-50 text-amber-600'
-                                        : ($submission?->status === 'rejected'
-                                            ? 'border-rose-200 bg-rose-50 text-rose-600'
-                                            : 'border-[#172a40]/10 bg-[#172a40]/5 text-[#172a40]')) }}">
+                                        : 'border-[#172a40]/10 bg-[#172a40]/5 text-[#172a40]') }}">
                                 <i class="ti {{ $isLocked ? 'ti-lock' : 'ti-clipboard-list' }} text-base"></i>
                             </span>
 
@@ -159,13 +157,9 @@
                                 <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
                                     <i class="ti ti-circle-check text-[11px]"></i> Verified
                                 </span>
-                            @elseif ($submission?->status === 'pending')
+                            @elseif ($submission !== null)
                                 <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
                                     <i class="ti ti-clock text-[11px]"></i> Pending
-                                </span>
-                            @elseif ($submission?->status === 'rejected')
-                                <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
-                                    <i class="ti ti-alert-triangle text-[11px]"></i> Perbaiki
                                 </span>
                             @else
                                 <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">

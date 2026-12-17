@@ -358,7 +358,7 @@
                             </a>
 
                             <a href="{{ route('operational-checklists.index') }}"
-                                class="portal-nav-link {{ request()->routeIs('operational-checklists.*') ? 'active' : '' }}">
+                                class="portal-nav-link {{ request()->routeIs(['operational-checklists.index', 'operational-checklists.show', 'operational-checklists.verify', 'operational-checklists.reject', 'operational-checklists.buffet.*']) ? 'active' : '' }}">
                                 <i class="ti ti-clipboard-check me-1.5 text-sm"></i> Operational Checklist
                                 @php
                                     $pendingChecklists = \App\Models\ChecklistSubmission::query()
@@ -369,6 +369,10 @@
                                 @if ($pendingChecklists > 0)
                                     <span class="ms-1 rounded-full bg-[#B89047] px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $pendingChecklists }}</span>
                                 @endif
+                            </a>
+                            <a href="{{ route('operational-checklists.not-ok') }}"
+                                class="portal-nav-link {{ request()->routeIs('operational-checklists.not-ok*') ? 'active' : '' }}">
+                                <i class="ti ti-clipboard-x me-1.5 text-sm"></i> Rekap NOT OK
                             </a>
                         @endhasanyrole
 
@@ -525,8 +529,12 @@
                     </a>
 
                     <a href="{{ route('operational-checklists.index') }}"
-                        class="mobile-nav-link {{ request()->routeIs('operational-checklists.*') ? 'bg-white/15 text-white' : '' }}">
+                        class="mobile-nav-link {{ request()->routeIs(['operational-checklists.index', 'operational-checklists.show', 'operational-checklists.verify', 'operational-checklists.reject', 'operational-checklists.buffet.*']) ? 'bg-white/15 text-white' : '' }}">
                         <i class="ti ti-clipboard-check mr-3 text-lg text-white/50"></i> Operational Checklist
+                    </a>
+                    <a href="{{ route('operational-checklists.not-ok') }}"
+                        class="mobile-nav-link {{ request()->routeIs('operational-checklists.not-ok*') ? 'bg-white/15 text-white' : '' }}">
+                        <i class="ti ti-clipboard-x mr-3 text-lg text-white/50"></i> Rekap NOT OK
                     </a>
                 @endhasanyrole
 

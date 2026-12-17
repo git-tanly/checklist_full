@@ -53,6 +53,11 @@ class ChecklistSubmission extends Model
         return $this->hasMany(ChecklistAnswer::class, 'submission_id');
     }
 
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(ChecklistSubmissionRevision::class, 'submission_id');
+    }
+
     public function scopeStatus(Builder $query, string $status): Builder
     {
         return $query->where('status', $status);

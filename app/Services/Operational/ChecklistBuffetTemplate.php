@@ -27,7 +27,7 @@ class ChecklistBuffetTemplate
         ],
         [
             'check_point' => 'Temperature',
-            'key_check_point' => 'Hot ≥65°C, cold ≤5°C (record readings in Log Temperature, sheet "{outlet}").',
+            'key_check_point' => 'Hot ≥60°C, cold ≤5°C (record readings in Log Temperature, sheet "{outlet}").',
         ],
         [
             'check_point' => 'Labels',

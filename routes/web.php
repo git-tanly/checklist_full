@@ -130,14 +130,27 @@ Route::middleware(['auth', 'can:access-checklist-app'])->group(function () {
 
         // Verifikasi checklist operasional.
         Route::get('/operational-checklists', [OperationalChecklistReviewController::class, 'index'])->name('operational-checklists.index');
+        Route::get('/operational-checklists/not-ok', [OperationalChecklistReviewController::class, 'notOk'])->name('operational-checklists.not-ok');
+        Route::get('/operational-checklists/not-ok/export', [OperationalChecklistReviewController::class, 'notOkExport'])->name('operational-checklists.not-ok.export');
 
         // Verifikasi buffet (didaftarkan sebelum {submission}).
         Route::get('/operational-checklists/buffet/{buffetCheck}', [OperationalChecklistReviewController::class, 'buffetShow'])->name('operational-checklists.buffet.show');
         Route::patch('/operational-checklists/buffet/{buffetCheck}/verify', [OperationalChecklistReviewController::class, 'buffetVerify'])->name('operational-checklists.buffet.verify');
         Route::patch('/operational-checklists/buffet/{buffetCheck}/reject', [OperationalChecklistReviewController::class, 'buffetReject'])->name('operational-checklists.buffet.reject');
 
+        // Foto bukti koreksi (sebelum {submission} agar tidak tertangkap binding).
+        Route::get('/operational-checklists/corrections/{answer}/photo', [OperationalChecklistReviewController::class, 'correctionPhoto'])->name('operational-checklists.correction-photo');
+        Route::get('/operational-checklists/revision-corrections/{answer}/photo', [OperationalChecklistReviewController::class, 'revisionCorrectionPhoto'])->name('operational-checklists.revision-correction-photo');
+
+        // Foto bukti staff (sebelum {submission}).
+        Route::get('/operational-checklists/answers/{answer}/photo', [OperationalChecklistReviewController::class, 'answerPhoto'])->name('operational-checklists.answer-photo');
+        Route::get('/operational-checklists/revision-answers/{answer}/photo', [OperationalChecklistReviewController::class, 'revisionAnswerPhoto'])->name('operational-checklists.revision-answer-photo');
+        Route::get('/operational-checklists/buffet-answers/{answer}/photo', [OperationalChecklistReviewController::class, 'buffetAnswerPhoto'])->name('operational-checklists.buffet-answer-photo');
+        Route::get('/operational-checklists/buffet-temperatures/{temperature}/photo', [OperationalChecklistReviewController::class, 'buffetTemperaturePhoto'])->name('operational-checklists.buffet-temperature-photo');
+
         Route::get('/operational-checklists/{submission}', [OperationalChecklistReviewController::class, 'show'])->name('operational-checklists.show');
         Route::patch('/operational-checklists/{submission}/verify', [OperationalChecklistReviewController::class, 'verify'])->name('operational-checklists.verify');
+        Route::patch('/operational-checklists/{submission}/correct', [OperationalChecklistReviewController::class, 'correct'])->name('operational-checklists.correct');
         Route::patch('/operational-checklists/{submission}/reject', [OperationalChecklistReviewController::class, 'reject'])->name('operational-checklists.reject');
     });
 });

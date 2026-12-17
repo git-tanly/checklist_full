@@ -15,6 +15,7 @@ class ChecklistBuffetCheck extends Model
         'employee_id',
         'date',
         'scheduled_time',
+        'scheduled_hour',
         'checked_at',
         'status',
         'verified_by',
@@ -25,6 +26,7 @@ class ChecklistBuffetCheck extends Model
     protected $casts = [
         'date' => 'date',
         'scheduled_time' => 'string',
+        'scheduled_hour' => 'integer',
         'checked_at' => 'datetime',
         'verified_at' => 'datetime',
     ];

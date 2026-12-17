@@ -11,11 +11,13 @@ use App\Models\ChecklistSubmission;
 use App\Models\Employee;
 use App\Models\Restaurant;
 use App\Services\Operational\ChecklistAnswerEvaluator;
+use App\Services\Operational\ChecklistCorrectionPhotoService;
 use App\Services\Operational\ChecklistSessionResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class OperationalChecklistController extends Controller
@@ -23,6 +25,7 @@ class OperationalChecklistController extends Controller
     public function __construct(
         private readonly ChecklistSessionResolver $sessionResolver,
         private readonly ChecklistAnswerEvaluator $evaluator,
+        private readonly ChecklistCorrectionPhotoService $photos,
     ) {}
 
     /**
@@ -110,7 +113,7 @@ class OperationalChecklistController extends Controller
 
         $submission = $this->findSubmission($restaurant, $section, $session);
 
-        if ($submission !== null && $submission->status !== 'rejected') {
+        if ($submission !== null) {
             return redirect()
                 ->route('operational.entry', $restaurant->checklist_token)
                 ->with('error', 'Checklist section ini sudah diisi untuk sesi berjalan.');
@@ -121,16 +124,14 @@ class OperationalChecklistController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'position']);
 
-        $oldAnswers = $submission?->answers->keyBy('question_id') ?? collect();
-
         return view('operational.section', [
             'restaurant' => $restaurant,
             'section' => $section,
             'session' => $session,
             'questions' => $questions,
             'employees' => $employees,
-            'submission' => $submission,
-            'oldAnswers' => $oldAnswers,
+            'submission' => null,
+            'oldAnswers' => collect(),
         ]);
     }
 
@@ -161,7 +162,7 @@ class OperationalChecklistController extends Controller
 
         $existing = $this->findSubmission($restaurant, $section, $session);
 
-        if ($existing !== null && $existing->status !== 'rejected') {
+        if ($existing !== null) {
             return back()->with('error', 'Checklist section ini sudah diisi untuk sesi berjalan.');
         }
 
@@ -172,9 +173,17 @@ class OperationalChecklistController extends Controller
             return back()->withInput()->with('error', $validationError);
         }
 
+        $notOkErrors = $this->validateNotOkEvidence($request, $answers, $questions);
+
+        if ($notOkErrors !== []) {
+            return back()->withInput()->withErrors($notOkErrors);
+        }
+
         // Seluruh operasi database checklist memakai koneksi default (`sqlite` pada
         // test, `mysql` di runtime) agar konsisten dengan model Restaurant yang
         // dipatok ke `mysql`.
+        $storedPhotoPaths = [];
+
         try {
             $summary = DB::transaction(function () use (
                 $request,
@@ -182,7 +191,8 @@ class OperationalChecklistController extends Controller
                 $section,
                 $session,
                 $questions,
-                $answers
+                $answers,
+                &$storedPhotoPaths
             ) {
                 $submission = ChecklistSubmission::query()->updateOrCreate(
                     [
@@ -206,7 +216,7 @@ class OperationalChecklistController extends Controller
                 $okCount = 0;
                 $notOkCount = 0;
 
-                foreach ($questions as $question) {
+                foreach ($questions as $index => $question) {
                     $input = $answers->get($question->id, []);
                     $value = $input['value'] ?? null;
                     $remarks = trim((string) ($input['remarks'] ?? ''));
@@ -214,6 +224,13 @@ class OperationalChecklistController extends Controller
                     $result = $this->evaluator->evaluate($question, $value);
 
                     $isNumber = $question->answer_type === 'number';
+                    $photoPath = null;
+                    $photo = $request->file('answers.'.$index.'.photo');
+
+                    if ($photo !== null) {
+                        $photoPath = $this->photos->store($photo, $submission->id, 'checklist-answers/'.$submission->id);
+                        $storedPhotoPaths[] = $photoPath;
+                    }
 
                     ChecklistAnswer::create([
                         'submission_id' => $submission->id,
@@ -221,6 +238,7 @@ class OperationalChecklistController extends Controller
                         'answer_number' => $isNumber ? $value : null,
                         'answer_boolean' => $isNumber ? null : $value === 'yes',
                         'remarks' => $remarks === '' ? null : $remarks,
+                        'photo_path' => $photoPath,
                         'result' => $result,
                         'check_point' => $question->check_point,
                         'key_check_point' => $question->key_check_point,
@@ -246,6 +264,10 @@ class OperationalChecklistController extends Controller
                 ];
             });
         } catch (QueryException $exception) {
+            foreach ($storedPhotoPaths as $path) {
+                Storage::disk('local')->delete($path);
+            }
+
             // Unique index (restaurant, section, date, session) menangkap submit ganda
             // yang lolos dari pengeccekan awal (race condition).
             $sqlState = $exception->errorInfo[0] ?? $exception->getCode();
@@ -254,6 +276,12 @@ class OperationalChecklistController extends Controller
                 return back()
                     ->withInput()
                     ->with('error', 'Checklist section ini sudah diisi. Muat ulang halaman untuk melihat statusnya.');
+            }
+
+            throw $exception;
+        } catch (\Throwable $exception) {
+            foreach ($storedPhotoPaths as $path) {
+                Storage::disk('local')->delete($path);
             }
 
             throw $exception;
@@ -327,6 +355,39 @@ class OperationalChecklistController extends Controller
      * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $answers
      * @param  \Illuminate\Database\Eloquent\Collection<int, ChecklistQuestion>  $questions
      */
+    /**
+     * Jawaban yang dievaluasi NOT OK wajib disertai remarks (min. 3 karakter) dan foto bukti.
+     *
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $answers
+     * @param  \Illuminate\Database\Eloquent\Collection<int, ChecklistQuestion>  $questions
+     * @return array<string, string>
+     */
+    private function validateNotOkEvidence(StoreChecklistSubmissionRequest $request, $answers, $questions): array
+    {
+        $errors = [];
+
+        foreach ($questions as $index => $question) {
+            $input = $answers->get($question->id, []);
+            $value = is_array($input) ? ($input['value'] ?? null) : null;
+
+            if ($this->evaluator->evaluate($question, $value) !== ChecklistAnswerEvaluator::RESULT_NOT_OK) {
+                continue;
+            }
+
+            $remarks = trim((string) (is_array($input) ? ($input['remarks'] ?? '') : ''));
+
+            if (mb_strlen($remarks) < 3) {
+                $errors['answers.'.$index.'.remarks'] = 'Remarks wajib diisi minimal 3 karakter untuk poin yang tidak memenuhi standar.';
+            }
+
+            if (! $request->file('answers.'.$index.'.photo')) {
+                $errors['answers.'.$index.'.photo'] = 'Foto bukti wajib dilampirkan untuk poin yang tidak memenuhi standar.';
+            }
+        }
+
+        return $errors;
+    }
+
     private function validateAnswers($answers, $questions): ?string
     {
         $questionIds = $questions->pluck('id')->all();

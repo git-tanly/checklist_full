@@ -26,14 +26,7 @@
         </div>
     </div>
 
-    @if ($submission?->status === 'rejected' && $submission->verification_note)
-        <div class="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3">
-            <p class="mb-1 text-xs font-bold uppercase tracking-wide text-red-700">Catatan dari manajer</p>
-            <p class="mb-0 text-sm text-red-800">{{ $submission->verification_note }}</p>
-        </div>
-    @endif
-
-    <form id="checklist-form" method="POST"
+    <form id="checklist-form" method="POST" enctype="multipart/form-data"
         action="{{ route('operational.submit', [$restaurant->checklist_token, $section->id]) }}" novalidate>
         @csrf
 
@@ -57,10 +50,8 @@
         <div class="grid grid-cols-1 gap-3">
             @foreach ($questions as $index => $question)
                 @php
-                    $old = $oldAnswers->get($question->id);
-                    $oldValue = $old?->answer_type === 'number' ? $old->answer_number : ($old?->answer_boolean ? 'yes' : 'no');
-                    $value = old('answers.'.$index.'.value', $submission && $submission->status === 'rejected' ? $oldValue : null);
-                    $remarks = old('answers.'.$index.'.remarks', $submission && $submission->status === 'rejected' ? $old?->remarks : null);
+                    $value = old('answers.'.$index.'.value');
+                    $remarks = old('answers.'.$index.'.remarks', '');
                 @endphp
                 <div class="card p-4">
                     <div class="mb-3 flex gap-3">
@@ -108,17 +99,32 @@
 
                     <input type="hidden" name="answers[{{ $index }}][question_id]" value="{{ $question->id }}">
 
-                    {{-- Remarks opsional (buka/tutup) --}}
+                    {{-- Remarks + foto bukti (wajib bila NOT OK) --}}
                     <div class="mt-3">
-                        <button type="button"
-                            class="flex items-center gap-1 border-0 bg-transparent p-0 text-xs font-semibold text-[#245177]"
-                            onclick="const box=this.parentElement.querySelector('.remarks-box'); box.classList.toggle('d-none');">
-                            <i class="bi bi-chat-left-text"></i> Remarks (opsional)
+                        <button type="button" data-remarks-toggle
+                            class="flex items-center gap-1 border-0 bg-transparent p-0 text-xs font-semibold text-[#245177]">
+                            <i class="bi bi-chat-left-text"></i> Remarks &amp; Foto
                         </button>
-                        <div class="remarks-box mt-2 {{ empty($remarks) ? 'd-none' : '' }}">
-                            <textarea name="answers[{{ $index }}][remarks]" rows="2" maxlength="500"
-                                placeholder="Tulis catatan tambahan..."
+                        <div class="remarks-box mt-2 {{ empty($remarks) ? 'd-none' : '' }}" data-evidence-box>
+                            <label for="remarks_{{ $index }}" class="mb-1 block text-[11px] font-bold text-rose-600">
+                                Remarks (wajib bila tidak memenuhi standar, min. 3 karakter)
+                            </label>
+                            <textarea name="answers[{{ $index }}][remarks]" id="remarks_{{ $index }}" rows="2" maxlength="500"
+                                placeholder="Jelaskan temuan / tindakan perbaikan..."
                                 class="form-control rounded-xl border-slate-300 text-sm focus:border-[#172a40] focus:ring-[#172a40]">{{ $remarks }}</textarea>
+                            @error('answers.'.$index.'.remarks')
+                                <p class="mb-0 mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+
+                            <label for="photo_{{ $index }}" class="mb-1 mt-3 block text-[11px] font-bold text-rose-600">
+                                Foto bukti (wajib bila tidak memenuhi standar, maks. 5 MB)
+                            </label>
+                            <input type="file" name="answers[{{ $index }}][photo]" id="photo_{{ $index }}" accept="image/jpeg,image/png,image/webp"
+                                class="form-control rounded-xl border-dashed border-slate-300 bg-slate-50 py-2.5 text-sm focus:border-[#172a40] focus:ring-[#172a40]">
+                            <img data-photo-preview alt="" class="mt-2 hidden h-24 w-32 rounded-lg border border-slate-200 object-cover shadow-sm">
+                            @error('answers.'.$index.'.photo')
+                                <p class="mb-0 mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
                 </div>
@@ -140,6 +146,44 @@
 
 @section('scripts')
     <script>
+        const checklistForm = document.getElementById('checklist-form');
+
+        // Buka/tutup remarks & foto per poin.
+        checklistForm.querySelectorAll('[data-remarks-toggle]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const box = button.parentElement.querySelector('[data-evidence-box]');
+                if (box) box.classList.toggle('d-none');
+            });
+        });
+
+        // Preview foto bukti yang dipilih.
+        checklistForm.querySelectorAll('input[type="file"][name$="[photo]"]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                const card = input.closest('.card');
+                const preview = card ? card.querySelector('[data-photo-preview]') : null;
+                if (!preview) return;
+
+                const file = input.files && input.files[0];
+                if (!file) {
+                    preview.classList.add('hidden');
+                    preview.removeAttribute('src');
+                    return;
+                }
+
+                preview.src = URL.createObjectURL(file);
+                preview.classList.remove('hidden');
+            });
+        });
+
+        // Untuk Yes/No: tampilkan remarks & foto otomatis saat No dipilih (UX; server tetap penentu).
+        checklistForm.querySelectorAll('input[type="radio"].no-input').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                const card = radio.closest('.card');
+                const box = card ? card.querySelector('[data-evidence-box]') : null;
+                if (box) box.classList.remove('d-none');
+            });
+        });
+
         // Cegah submit ganda + konfirmasi ringan.
         document.getElementById('checklist-form').addEventListener('submit', function (e) {
             const form = e.target;

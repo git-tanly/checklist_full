@@ -33,10 +33,20 @@
         <div class="border-t border-slate-100 px-4 py-3">
             <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="font-semibold text-slate-500">Food temperature dicatat</span>
-                <span class="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold text-sky-700">
-                    <i class="ti ti-temperature text-[11px]"></i> {{ $summary['foods'] ?? 0 }} food
+                <span class="inline-flex flex-wrap items-center justify-end gap-1">
+                    <span class="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold text-sky-700">
+                        <i class="ti ti-temperature text-[11px]"></i> {{ $summary['foods'] ?? 0 }} food
+                    </span>
+                    @if (($summary['foods_not_ok'] ?? 0) > 0)
+                        <span class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700">
+                            <i class="ti ti-alert-triangle text-[11px]"></i> {{ $summary['foods_not_ok'] }} di bawah {{ number_format($summary['min_temperature'] ?? 60, 0) }} °C
+                        </span>
+                    @endif
                 </span>
             </div>
+            <p class="mb-0 mt-1.5 text-[11px] text-slate-400">
+                Jumlah OK / NOT OK di atas sudah termasuk suhu food (standar minimal {{ number_format($summary['min_temperature'] ?? 60, 0) }} °C).
+            </p>
         </div>
 
         <div class="border-t border-slate-100 bg-amber-50 px-4 py-3 text-center">

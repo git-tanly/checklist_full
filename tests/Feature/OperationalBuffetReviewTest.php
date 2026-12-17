@@ -178,6 +178,35 @@ class OperationalBuffetReviewTest extends OperationalChecklistTestCase
         $this->assertSame($this->superAdmin->id, $check->verified_by);
     }
 
+    public function test_buffet_detail_marks_cold_food_as_not_ok(): void
+    {
+        $section = $this->makeBuffetSection($this->outletA, 'BUFFET TEMP');
+        $item = $this->makeQuestion($section, 'breakfast', [
+            'check_point' => 'Buffet level temp',
+            'is_buffet_item' => true,
+            'sort_order' => 1,
+        ]);
+        $employee = $this->makeEmployee($this->outletA, 'Staff Temp');
+
+        $check = $this->makeBuffetCheck($this->outletA, $section, $employee, $item);
+        $check->temperatures()->create([
+            'food_name' => 'Cold soup',
+            'temperature' => 55,
+            'sort_order' => 2,
+            'result' => 'not_ok',
+            'std_min' => 60,
+        ]);
+        $check->temperatures()->where('food_name', 'Grilled chicken')->first()
+            ->update(['result' => 'ok', 'std_min' => 60]);
+
+        $this->actingAs($this->managerA)
+            ->get(route('operational-checklists.buffet.show', $check->id))
+            ->assertOk()
+            ->assertSee('Cold soup')
+            ->assertSee('NOT OK')
+            ->assertSee('60');
+    }
+
     private function makeManager(string $email, string $name, Restaurant $outlet): User
     {
         $user = User::create([

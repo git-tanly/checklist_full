@@ -72,13 +72,14 @@ class OperationalChecklistFlowTest extends OperationalChecklistTestCase
 
     public function test_successful_submit_creates_pending_submission_with_correct_results(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('local');
         $this->travelTo(now()->setTime(13, 0));
 
         $response = $this->post(route('operational.submit', [$this->restaurant->checklist_token, $this->section->id]), [
             'employee_id' => $this->employee->id,
             'answers' => [
                 ['question_id' => $this->yesQuestion->id, 'value' => 'yes'],
-                ['question_id' => $this->tempQuestion->id, 'value' => '8.5', 'remarks' => 'door left open'],
+                ['question_id' => $this->tempQuestion->id, 'value' => '8.5', 'remarks' => 'door left open', 'photo' => \Illuminate\Http\UploadedFile::fake()->image('fridge.jpg')],
                 ['question_id' => $this->rangeQuestion->id, 'value' => '7'],
             ],
         ]);
@@ -101,6 +102,43 @@ class OperationalChecklistFlowTest extends OperationalChecklistTestCase
         $this->assertSame('8.50', (string) $tempAnswer->answer_number);
         $this->assertSame('door left open', $tempAnswer->remarks);
         $this->assertSame('5.00', (string) $tempAnswer->temp_max);
+        $this->assertNotNull($tempAnswer->photo_path);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($tempAnswer->photo_path);
+    }
+
+    public function test_not_ok_answers_require_photo_and_remarks(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->travelTo(now()->setTime(13, 0));
+        $url = route('operational.submit', [$this->restaurant->checklist_token, $this->section->id]);
+
+        // Suhu di atas temp_max tanpa foto dan tanpa remarks -> ditolak.
+        $this->from(route('operational.section', [$this->restaurant->checklist_token, $this->section->id]))
+            ->post($url, [
+                'employee_id' => $this->employee->id,
+                'answers' => [
+                    ['question_id' => $this->yesQuestion->id, 'value' => 'yes'],
+                    ['question_id' => $this->tempQuestion->id, 'value' => '8.5'],
+                    ['question_id' => $this->rangeQuestion->id, 'value' => '7'],
+                ],
+            ])
+            ->assertSessionHasErrors(['answers.1.photo', 'answers.1.remarks']);
+        $this->assertSame(0, ChecklistSubmission::count());
+
+        // Dengan foto dan remarks -> diterima. Nilai di bawah std_min juga NOT OK,
+        // jadi poin Item count ikut wajib foto+remarks pada payload ini.
+        $this->post($url, [
+            'employee_id' => $this->employee->id,
+            'answers' => [
+                ['question_id' => $this->yesQuestion->id, 'value' => 'yes'],
+                ['question_id' => $this->tempQuestion->id, 'value' => '8.5', 'remarks' => 'door left open', 'photo' => \Illuminate\Http\UploadedFile::fake()->image('fridge.jpg')],
+                ['question_id' => $this->rangeQuestion->id, 'value' => '2', 'remarks' => 'stok kurang dari standar', 'photo' => \Illuminate\Http\UploadedFile::fake()->image('count.jpg')],
+            ],
+        ])->assertRedirect(route('operational.submitted', $this->restaurant->checklist_token));
+
+        $submission = ChecklistSubmission::query()->firstOrFail();
+        $this->assertSame('not_ok', $submission->answers->firstWhere('check_point', 'Item count')->result);
+        $this->assertNotNull($submission->answers->firstWhere('check_point', 'Item count')->photo_path);
     }
 
     public function test_second_submit_for_same_section_and_session_is_rejected(): void

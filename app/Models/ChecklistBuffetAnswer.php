@@ -12,6 +12,7 @@ class ChecklistBuffetAnswer extends Model
         'question_id',
         'answer_boolean',
         'remarks',
+        'photo_path',
         'result',
         'check_point',
         'key_check_point',
